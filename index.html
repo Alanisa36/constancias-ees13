@@ -6,8 +6,9 @@
     <title>E.E.S. Nº 13 - Sistema de Emisión de Constancias Oficiales</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- html2pdf.js para exportación directa a PDF -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- html2canvas + jsPDF directos para control exacto de hoja A4 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <!-- Iconos Lucide -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- Google Fonts: Inter para UI y Liberation Serif para documento oficial -->
@@ -635,7 +636,7 @@
                                         <ellipse cx="98" cy="193" rx="3.8" ry="8.5" transform="rotate(-38 98 193)"/>
                                     </g>
 
-                                    <!-- Rama de Laurel Derecha (espejo) -->
+                                    <!-- Rama de Laurel Derecha (Simétrica) -->
                                     <g fill="#000000" transform="translate(220, 0) scale(-1, 1)">
                                         <path d="M 108,210 C 62,195 44,152 54,88" fill="none" stroke="#000000" stroke-width="2.2"/>
                                         <ellipse cx="48" cy="100" rx="4" ry="10" transform="rotate(-25 48 100)"/>
@@ -659,79 +660,69 @@
 
                                     <!-- Libro Abierto Central con Señalador -->
                                     <g stroke="#000000" stroke-width="2" fill="#ffffff" stroke-linejoin="round">
-                                        <!-- Tapas exteriores -->
                                         <path d="M 74,108 L 110,113 L 146,108 L 146,146 L 110,150 L 74,146 Z"/>
-                                        <!-- Hojas interiores izquierda y derecha -->
                                         <path d="M 78,104 Q 94,104 110,111 L 110,147 Q 94,141 78,142 Z"/>
                                         <path d="M 142,104 Q 126,104 110,111 L 110,147 Q 126,141 142,142 Z"/>
-                                        <!-- Señalador en página derecha -->
-                                        <polygon points="124,106 131,105 131,132 127.5,127 124,132" fill="#ffffff" stroke="#000000" stroke-width="1.8"/>
+                                        <path d="M 85,113 Q 96,113 104,117 M 85,121 Q 96,121 104,125 M 85,129 Q 96,129 104,133" fill="none" stroke-width="1.3"/>
+                                        <path d="M 135,113 Q 124,113 116,117 M 135,121 Q 124,121 116,125 M 135,129 Q 124,129 116,133" fill="none" stroke-width="1.3"/>
+                                        <path d="M 124,106 L 131,105 L 131,132 L 127.5,127 L 124,132 Z" fill="#ffffff" stroke="#000000" stroke-width="1.8"/>
                                     </g>
                                 </svg>
                             </div>
-                            <!-- Contenedor para escudo personalizado opcional -->
+
+                            <!-- Escudo Personalizado Opcional -->
                             <div id="escudo-custom-wrapper" class="hidden w-[96px] h-[104px] flex items-center justify-center">
-                                <img id="escudo-custom-img" src="" alt="Escudo Institucional" class="max-w-full max-h-full object-contain">
+                                <img id="escudo-custom-img" src="" alt="Escudo Institucional" class="max-h-full max-w-full object-contain">
                             </div>
                         </div>
 
-                        <!-- Encabezado Ministerial Centrado (Estilo Word Oficial) -->
-                        <div class="text-center font-bold uppercase text-black leading-[1.3] mt-1">
-                            <p id="prev-linea1" class="text-[12pt] tracking-normal">SUBSECRETARÍA DE EDUCACIÓN</p>
-                            <p id="prev-linea2" class="text-[12pt] tracking-normal">DIRECCIÓN PROVINCIAL DE EDUCACIÓN SECUNDARIA</p>
-                            <div class="pt-3 pb-3">
-                                <h1 id="prev-doc-titulo" class="text-[12pt] font-bold uppercase underline underline-offset-4 decoration-1">
-                                    CONSTANCIA DE CERTIFICADO DE ESTUDIO EN TRÁMITE
-                                </h1>
-                            </div>
+                        <!-- Líneas Ministeriales Centradas -->
+                        <div class="text-center leading-tight">
+                            <p id="prev-linea1" class="text-[12pt] font-bold uppercase tracking-wide">SUBSECRETARÍA DE EDUCACIÓN</p>
+                            <p id="prev-linea2" class="text-[12pt] font-bold uppercase tracking-wide mt-0.5">DIRECCIÓN PROVINCIAL DE EDUCACIÓN SECUNDARIA</p>
                         </div>
 
-                        <!-- Fila Institucional Limpia de Punta a Punta (Sin bordes divisorios) -->
-                        <div class="flex items-baseline justify-between text-[10.5pt] text-black mb-6">
-                            <span id="prev-fila-escuela" class="font-normal">Escuela de Educación Secundaria Nº: 13</span>
-                            <span id="prev-fila-distrito" class="font-normal"><strong>DISTRITO:</strong> Gral. San Martín</span>
-                            <span id="prev-fila-region" class="font-normal"><strong>REGIÓN:</strong> VII</span>
+                        <!-- Título Oficial Subrayado -->
+                        <div class="text-center mt-3 mb-3">
+                            <h1 id="prev-doc-titulo" class="text-[12pt] font-bold uppercase underline underline-offset-4 tracking-wide">
+                                CONSTANCIA DE CERTIFICADO DE ESTUDIO EN TRÁMITE
+                            </h1>
                         </div>
 
-                        <!-- Cuerpo Redactado Dinámicamente -->
-                        <div id="prev-cuerpo" class="text-[12pt] leading-[1.65] text-justify text-black space-y-4">
-                            <!-- Se rellena dinámicamente mediante JavaScript -->
+                        <!-- Fila Institucional limpia (Escuela / Distrito / Región) -->
+                        <div class="flex justify-between items-center text-[11pt] mb-6">
+                            <span id="prev-fila-escuela">Escuela de Educación Secundaria Nº: 13</span>
+                            <span id="prev-fila-distrito"><strong>DISTRITO:</strong> Gral. San Martín</span>
+                            <span id="prev-fila-region"><strong>REGIÓN:</strong> VII</span>
+                        </div>
+
+                        <!-- Cuerpo del Documento Oficial -->
+                        <div id="prev-cuerpo" class="text-[12pt] leading-[1.8] text-justify space-y-4">
                         </div>
                     </div>
 
-                    <!-- PIE DE FIRMAS OFICIAL (Izquierda: Secretaria/o | Derecha: Directora/o) -->
-                    <footer class="mt-20 pt-10 pb-6">
-                        <div class="grid grid-cols-2 gap-16 items-end">
-                            <!-- Bloque Izquierdo: Secretaria/Secretario -->
-                            <div class="text-center">
-                                <div class="border-t border-dotted border-black pt-1.5 mx-auto w-56">
-                                    <p class="text-[11pt] font-normal text-black">
-                                        Firma Secretaria/Secretario
-                                    </p>
-                                </div>
+                    <!-- SECCIÓN INFERIOR: Doble Pie de Firmas -->
+                    <div class="pt-12 pb-2">
+                        <div class="grid grid-cols-2 gap-12 text-center text-[11.5pt]">
+                            <div>
+                                <div class="border-t border-dotted border-black w-56 mx-auto mb-1.5"></div>
+                                <p>Firma Secretaria/Secretario</p>
                             </div>
-
-                            <!-- Bloque Derecho: Directora/Director -->
-                            <div class="text-center">
-                                <div class="border-t border-dotted border-black pt-1.5 mx-auto w-56">
-                                    <p class="text-[11pt] font-normal text-black">
-                                        Firma Directora/Director
-                                    </p>
-                                </div>
+                            <div>
+                                <div class="border-t border-dotted border-black w-56 mx-auto mb-1.5"></div>
+                                <p>Firma Directora/Director</p>
                             </div>
                         </div>
-                    </footer>
+                    </div>
 
                 </div>
-                <!-- FIN HOJA A4 -->
-
             </div>
         </section>
 
     </main>
 
+    <!-- Lógica de la Aplicación -->
     <script>
-        // Valores por defecto exactos de la E.E.S. Nº 13
         const DEFAULT_INSTITUTION = {
             linea1: 'SUBSECRETARÍA DE EDUCACIÓN',
             linea2: 'DIRECCIÓN PROVINCIAL DE EDUCACIÓN SECUNDARIA',
@@ -743,11 +734,6 @@
             customLogoBase64: ''
         };
 
-        let currentDocType = 'titulo';
-        let institutionData = { ...DEFAULT_INSTITUTION };
-        let editingModelId = null;
-
-        // Plantillas Oficiales Base (Editables y Extensibles)
         const DEFAULT_TEMPLATES = {
             titulo: {
                 id: 'titulo',
@@ -768,10 +754,10 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
                 isBuiltIn: true,
                 icon: 'award',
                 tabName: 'Finalización 6º Año',
-                tabSub: 'Constancia General (Res. 302/12)',
+                tabSub: 'Constancia General',
                 docTitle: 'CONSTANCIA GENERAL',
                 extraLabel: '',
-                bodyTemplate: `La Dirección de la {ESCUELA_CUERPO} de {CIUDAD} hace constar por la presente que {ALUMNO} DNI Nº {DNI} finalizó sus estudios de nivel Secundario ORIENTACIÓN {ORIENTACION} Resolución Ministerial Nº {RESOLUCION} adeudando los siguientes espacios curriculares/asignaturas{ADEUDA}
+                bodyTemplate: `La Dirección de la {ESCUELA_CUERPO} de {CIUDAD} hace constar por la presente que {ALUMNO} DNI Nº {DNI} finalizó sus estudios de nivel Secundario **ORIENTACIÓN** {ORIENTACION} Resolución Ministerial Nº {RESOLUCION} adeudando los siguientes espacios curriculares/asignaturas{ADEUDA}
 
 Siendo el/los idioma/s cursado/s: {IDIOMA}.
 
@@ -781,11 +767,11 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
                 id: 'bachiller1121',
                 isBuiltIn: true,
                 icon: 'moon',
-                tabName: 'Bachiller Noche (1121/02)',
-                tabSub: 'Estudios Incompletos',
+                tabName: 'Bachiller Noche (1121)',
+                tabSub: 'Constancia General',
                 docTitle: 'CONSTANCIA GENERAL',
                 extraLabel: '',
-                bodyTemplate: `La Dirección de la {ESCUELA_CUERPO} de {CIUDAD} hace constar por la presente que {ALUMNO} DNI Nº {DNI} tiene sus estudios **INCOMPLETOS** de nivel **BACHILLER**, Resolución DGCyE Nº {RESOLUCION} MODALIDAD/ORIENTACIÓN {ORIENTACION} adeudando los siguientes espacios curriculares/asignaturas{ADEUDA}
+                bodyTemplate: `La Dirección de la {ESCUELA_CUERPO} de {CIUDAD} hace constar por la presente que {ALUMNO} DNI Nº {DNI} tiene sus estudios **INCOMPLETOS** de nivel **BACHILLER**, Resolución DGCyE Nº {RESOLUCION} **MODALIDAD/ORIENTACIÓN** {ORIENTACION} adeudando los siguientes espacios curriculares/asignaturas{ADEUDA}
 
 Siendo el/los idioma/s cursado/s: {IDIOMA}.
 
@@ -796,38 +782,41 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
                 isBuiltIn: true,
                 icon: 'arrow-right-left',
                 tabName: 'Constancia de Pase',
-                tabSub: 'Trámite de traslado',
+                tabSub: 'Pase en Trámite',
                 docTitle: 'CONSTANCIA DE PASE EN TRÁMITE',
                 extraLabel: '',
-                bodyTemplate: `La Dirección de la {ESCUELA_CUERPO} de {CIUDAD} hace constar por la presente que {ALUMNO} DNI Nº {DNI}, habiendo cursado {CURSO} de Nivel Secundario, tiene **{ESTADO_PASE}** {DESTINO}, adeudando los siguientes espacios curriculares/asignaturas: {ADEUDA}
+                bodyTemplate: `La Dirección de la {ESCUELA_CUERPO} de {CIUDAD} hace constar por la presente que {ALUMNO} DNI Nº {DNI} ha cursado en este establecimiento hasta {CURSO}, teniendo {ESTADO_PASE} para ser presentado ante {DESTINO}, adeudando los siguientes espacios curriculares/asignaturas{ADEUDA}
 
-Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser presentada ante las autoridades educativas que lo exijan, en {LOCALIDAD}, a los {DIA} días del mes de {MES} de {ANIO}, la que tendrá validez únicamente por el plazo de **SESENTA DÍAS** a contar desde la fecha.`
+Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser presentada ante las autoridades que lo exijan, en {LOCALIDAD}, a los {DIA} días del mes de {MES} de {ANIO}, la que tendrá validez únicamente por el plazo de **SESENTA DÍAS** a contar desde la fecha.`
             }
         };
 
-        let templatesData = {};
+        let institutionData = { ...DEFAULT_INSTITUTION };
+        let templatesData = JSON.parse(JSON.stringify(DEFAULT_TEMPLATES));
+        let currentDocType = 'titulo';
+        let editingModelId = 'titulo';
 
-        // Inicialización al cargar
-        document.addEventListener('DOMContentLoaded', () => {
+        function initApp() {
             loadTemplatesData();
             loadInstitutionData();
             renderDocTabs();
-            selectDocType(currentDocType);
             setTodayDate(false);
-            updatePreview();
-            lucide.createIcons();
-        });
+            selectDocType('titulo');
+            if (window.lucide) lucide.createIcons();
+        }
 
-        // Cargar plantillas guardadas en localStorage
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+
         function loadTemplatesData() {
-            templatesData = JSON.parse(JSON.stringify(DEFAULT_TEMPLATES));
             try {
                 const saved = localStorage.getItem('ees13_constancias_templates_v1');
                 if (saved) {
                     const parsed = JSON.parse(saved);
-                    Object.keys(parsed).forEach(key => {
-                        templatesData[key] = { ...(templatesData[key] || {}), ...parsed[key] };
-                    });
+                    templatesData = { ...JSON.parse(JSON.stringify(DEFAULT_TEMPLATES)), ...parsed };
                 }
             } catch (e) {
                 console.error('Error cargando plantillas:', e);
@@ -842,48 +831,43 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
             }
         }
 
-        // Renderizar dinámicamente los botones de constancias
         function renderDocTabs() {
             const container = document.getElementById('doc-tabs-container');
+            if (!container) return;
             container.innerHTML = '';
 
-            Object.values(templatesData).forEach(tpl => {
-                const isSelected = tpl.id === currentDocType;
+            Object.values(templatesData).forEach((tpl) => {
+                const isActive = tpl.id === currentDocType;
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.id = `tab-${tpl.id}`;
                 btn.onclick = () => selectDocType(tpl.id);
-                btn.className = `doc-tab text-left p-3 rounded-xl border-2 transition-all flex flex-col justify-between ${
-                    isSelected
-                        ? 'border-institucional-700 bg-institucional-50/80'
-                        : 'border-slate-200 hover:border-slate-300 bg-white'
-                }`;
+                btn.className = isActive
+                    ? 'doc-tab flex items-center gap-2.5 px-3 py-2.5 rounded-xl border-2 border-institucional-800 bg-institucional-50 text-institucional-900 font-semibold text-xs transition text-left'
+                    : 'doc-tab flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-medium text-xs transition text-left';
 
                 const iconName = tpl.icon || 'file-text';
                 btn.innerHTML = `
-                    <div class="flex items-center justify-between mb-1">
-                        <i data-lucide="${iconName}" class="w-5 h-5 ${isSelected ? 'text-institucional-700' : 'text-slate-500'}"></i>
-                        <span class="w-2 h-2 rounded-full ${isSelected ? 'bg-institucional-700' : 'bg-transparent'} indicator-dot"></span>
-                    </div>
-                    <div>
-                        <div class="font-bold text-xs text-slate-900 leading-snug">${escapeHTML(tpl.tabName)}</div>
-                        <div class="text-[11px] text-slate-500 mt-0.5 leading-tight">${escapeHTML(tpl.tabSub || '')}</div>
+                    <i data-lucide="${iconName}" class="w-4 h-4 shrink-0"></i>
+                    <div class="truncate">
+                        <div class="leading-tight font-bold truncate">${escapeHTML(tpl.tabName)}</div>
+                        <div class="text-[10px] opacity-75 font-normal truncate">${escapeHTML(tpl.tabSub || '')}</div>
                     </div>
                 `;
                 container.appendChild(btn);
             });
-            lucide.createIcons();
+
+            if (window.lucide) lucide.createIcons();
         }
 
-        // --- FUNCIONES DEL EDITOR / CREADOR DE MODELOS ---
-        function toggleTemplateEditorModal(openWithCurrent = false) {
+        function toggleTemplateEditorModal(openCurrent = false) {
             const modal = document.getElementById('template-editor-modal');
             const isHidden = modal.classList.contains('hidden');
             if (isHidden) {
                 populateEditorModelSelect();
-                loadModelIntoEditor(openWithCurrent ? currentDocType : currentDocType);
+                const targetId = openCurrent ? currentDocType : (editingModelId || currentDocType);
+                loadModelIntoEditor(targetId);
                 modal.classList.remove('hidden');
-                lucide.createIcons();
+                if (window.lucide) lucide.createIcons();
             } else {
                 modal.classList.add('hidden');
             }
@@ -895,7 +879,7 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
             Object.values(templatesData).forEach(tpl => {
                 const opt = document.createElement('option');
                 opt.value = tpl.id;
-                opt.textContent = tpl.tabName + (tpl.isBuiltIn ? '' : ' (Personalizada)');
+                opt.textContent = tpl.tabName + (tpl.isBuiltIn ? '' : ' (Personalizado)');
                 sel.appendChild(opt);
             });
         }
@@ -1010,12 +994,10 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
             showToast('Modelo personalizado eliminado');
         }
 
-        // Mostrar/ocultar configuración institucional
         function toggleConfigModal() {
             document.getElementById('config-panel').classList.toggle('hidden');
         }
 
-        // Cargar configuración guardada o usar valores E.E.S. Nº 13
         function loadInstitutionData() {
             try {
                 const saved = localStorage.getItem('ees13_constancias_config_v1');
@@ -1039,7 +1021,6 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
             }
         }
 
-        // Guardar cambios en localStorage y actualizar vista previa
         function saveAndUpdate() {
             institutionData.linea1 = document.getElementById('inst-linea1').value;
             institutionData.linea2 = document.getElementById('inst-linea2').value;
@@ -1058,7 +1039,6 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
             updatePreview();
         }
 
-        // Restaurar valores originales E.E.S. Nº 13
         function resetInstitutionDefaults() {
             institutionData = { ...DEFAULT_INSTITUTION };
             localStorage.removeItem('ees13_constancias_config_v1');
@@ -1069,7 +1049,6 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
             showToast('Valores oficiales de la E.E.S. Nº 13 restaurados');
         }
 
-        // Subir escudo alternativo
         function handleLogoUpload(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -1091,14 +1070,12 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
             showToast('Escudo SVG oficial restaurado');
         }
 
-        // Cambiar tipo de constancia
         function selectDocType(type) {
             if (!templatesData[type]) type = 'titulo';
             currentDocType = type;
 
             renderDocTabs();
 
-            // Mostrar bloque de campos específico
             const builtInBlocks = ['titulo', 'finalizacion6', 'bachiller1121', 'pase'];
             builtInBlocks.forEach(b => {
                 const el = document.getElementById(`fields-${b}`);
@@ -1110,7 +1087,6 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
                 customDynBlock.classList.add('hidden');
                 document.getElementById(`fields-${type}`).classList.remove('hidden');
             } else {
-                // Configurar campos dinámicos según etiquetas usadas en el modelo personalizado
                 customDynBlock.classList.remove('hidden');
                 const tpl = templatesData[type];
                 const body = tpl.bodyTemplate || '';
@@ -1132,7 +1108,6 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
             updatePreview();
         }
 
-        // Botón rápido "NINGUNO"
         function setNoDebt(inputId) {
             const el = document.getElementById(inputId);
             if (el) {
@@ -1141,7 +1116,6 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
             }
         }
 
-        // Autocompletar fecha actual (Día, Mes en minúscula, Año)
         function setTodayDate(notify = true) {
             const meses = [
                 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
@@ -1156,7 +1130,6 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
             if (notify) showToast('Fecha actualizada al día de hoy');
         }
 
-        // Limpiar campos del alumno para el siguiente trámite
         function clearStudentFields() {
             document.getElementById('campo-alumno').value = '';
             document.getElementById('campo-dni').value = '';
@@ -1187,7 +1160,6 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
             showToast('Datos del alumno limpiados');
         }
 
-        // Escapar HTML para seguridad
         function escapeHTML(str) {
             if (!str) return '';
             return str
@@ -1197,7 +1169,6 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
                 .replace(/"/g, '&quot;');
         }
 
-        // Formatear campo vacío con puntos suspensivos oficiales
         function formatField(value, dots = '……………………………………') {
             const trimmed = (value || '').trim();
             if (!trimmed) {
@@ -1206,9 +1177,7 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
             return `<strong>${escapeHTML(trimmed)}</strong>`;
         }
 
-        // Actualización en tiempo real de la Hoja A4
         function updatePreview() {
-            // 1. Escudo (SVG oficial o personalizado)
             const svgWrapper = document.getElementById('escudo-svg-wrapper');
             const customWrapper = document.getElementById('escudo-custom-wrapper');
             const customImg = document.getElementById('escudo-custom-img');
@@ -1224,7 +1193,6 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
                 }
             }
 
-            // 2. Membrete Institucional
             document.getElementById('prev-linea1').textContent = institutionData.linea1 || 'SUBSECRETARÍA DE EDUCACIÓN';
             document.getElementById('prev-linea2').textContent = institutionData.linea2 || 'DIRECCIÓN PROVINCIAL DE EDUCACIÓN SECUNDARIA';
 
@@ -1237,7 +1205,6 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
             const localidad = escapeHTML(institutionData.localidad || 'Villa Ballester, Provincia de Buenos Aires');
             const ciudadSola = escapeHTML(localidad.split(',')[0].trim() || 'Villa Ballester');
 
-            // 3. Datos Comunes
             const alumno = formatField(document.getElementById('campo-alumno').value, '………………………………………');
             const dni = formatField(document.getElementById('campo-dni').value, '……………………..');
 
@@ -1251,7 +1218,6 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
 
             tituloDocEl.textContent = tpl.docTitle;
 
-            // Obtener valores específicos según la constancia activa
             let orientacion = '', resolucion = '', adeuda = '', idioma = '', curso = '', estadoPase = '', destino = '', campoExtra = '';
 
             if (currentDocType === 'titulo') {
@@ -1282,13 +1248,215 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
                 const adeudaVal = document.getElementById('bach-adeuda').value.trim();
                 adeuda = adeudaVal
                     ? `: <strong>${escapeHTML(adeudaVal)}</strong>.`
-        // Generar y descargar archivo PDF con html2pdf.js (1 hoja A4 exacta + escudo rasterizado)
+                    : `<span class="tracking-widest text-slate-600">…………………………………………………………………………………………………………………………………………………</span>`;
+                const idiomaVal = document.getElementById('bach-idioma').value.trim();
+                idioma = idiomaVal ? `<strong>${escapeHTML(idiomaVal)}</strong>` : '<strong>INGLES</strong>';
+            } 
+            else if (currentDocType === 'pase') {
+                curso = formatField(document.getElementById('pase-curso').value, '………………………………');
+                estadoPase = `<strong>${escapeHTML(document.getElementById('pase-estado').value)}</strong>`;
+                const destinoVal = document.getElementById('pase-destino').value.trim();
+                destino = destinoVal
+                    ? `<strong>${escapeHTML(destinoVal)}</strong>`
+                    : 'el establecimiento educativo que corresponda';
+                const adeudaVal = document.getElementById('pase-adeuda').value.trim();
+                adeuda = adeudaVal
+                    ? `: <strong>${escapeHTML(adeudaVal)}</strong>.`
+                    : `<span class="tracking-widest text-slate-600">…………………………………………………………………………………………………………………………………………………</span>`;
+            } 
+            else {
+                curso = formatField(document.getElementById('dyn-curso').value, '………………………………');
+                orientacion = formatField(document.getElementById('dyn-orientacion').value, '………………………………………');
+                resolucion = formatField(document.getElementById('dyn-resolucion').value, '…………..');
+                const adeudaVal = document.getElementById('dyn-adeuda').value.trim();
+                adeuda = adeudaVal
+                    ? `: <strong>${escapeHTML(adeudaVal)}</strong>.`
+                    : `<span class="tracking-widest text-slate-600">…………………………………………………………………………………………………………………………</span>`;
+                const idiomaVal = document.getElementById('dyn-idioma').value.trim();
+                idioma = idiomaVal ? `<strong>${escapeHTML(idiomaVal)}</strong>` : '<strong>INGLÉS</strong>';
+                const destinoVal = document.getElementById('dyn-destino').value.trim();
+                destino = destinoVal ? `<strong>${escapeHTML(destinoVal)}</strong>` : 'las autoridades que lo exijan';
+                campoExtra = formatField(document.getElementById('dyn-extra').value, '………………………………');
+            }
+
+            const paragraphs = (tpl.bodyTemplate || '').split(/\n\s*\n/);
+            cuerpoEl.innerHTML = paragraphs.map((rawP, idx) => {
+                let htmlP = escapeHTML(rawP.trim());
+                htmlP = htmlP.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+
+                htmlP = htmlP
+                    .replace(/\{ESCUELA_CUERPO\}/g, escuelaCuerpo)
+                    .replace(/\{CIUDAD\}/g, ciudadSola)
+                    .replace(/\{LOCALIDAD\}/g, localidad)
+                    .replace(/\{ALUMNO\}/g, alumno)
+                    .replace(/\{DNI\}/g, dni)
+                    .replace(/\{ORIENTACION\}/g, orientacion)
+                    .replace(/\{RESOLUCION\}/g, resolucion)
+                    .replace(/\{ADEUDA\}/g, adeuda)
+                    .replace(/\{IDIOMA\}/g, idioma)
+                    .replace(/\{CURSO\}/g, curso)
+                    .replace(/\{ESTADO_PASE\}/g, estadoPase)
+                    .replace(/\{DESTINO\}/g, destino)
+                    .replace(/\{CAMPO_EXTRA\}/g, campoExtra)
+                    .replace(/\{DIA\}/g, dia)
+                    .replace(/\{MES\}/g, mes)
+                    .replace(/\{ANIO\}/g, anio);
+
+                const indentClass = idx === 0 ? 'indent-8' : '';
+                return `<p class="${indentClass}">${htmlP}</p>`;
+            }).join('');
+        }
+
+        // Dibuja el escudo oficial E.E.S. Nº 13 directamente en Canvas HTML5
+        function renderEscudoToPng() {
+            return new Promise((resolve) => {
+                const canvas = document.createElement('canvas');
+                canvas.width = 440;
+                canvas.height = 480;
+                const ctx = canvas.getContext('2d');
+
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, 440, 480);
+
+                ctx.save();
+                ctx.scale(2, 2);
+
+                ctx.beginPath();
+                ctx.moveTo(20, 38);
+                ctx.quadraticCurveTo(110, 8, 200, 38);
+                ctx.lineTo(194, 132);
+                ctx.bezierCurveTo(188, 184, 152, 216, 110, 232);
+                ctx.bezierCurveTo(68, 216, 32, 184, 26, 132);
+                ctx.closePath();
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+                ctx.lineWidth = 6.5;
+                ctx.strokeStyle = '#000000';
+                ctx.lineJoin = 'round';
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(22, 74);
+                ctx.quadraticCurveTo(110, 46, 198, 74);
+                ctx.lineWidth = 5.5;
+                ctx.stroke();
+
+                const label = 'E.E.S. Nº 13';
+                ctx.fillStyle = '#000000';
+                ctx.font = 'bold 21px Arial, Helvetica, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                const totalChars = label.length;
+                for (let i = 0; i < totalChars; i++) {
+                    const t = 0.14 + (i / (totalChars - 1)) * 0.72;
+                    const x = (1 - t) * (1 - t) * 32 + 2 * (1 - t) * t * 110 + t * t * 188;
+                    const y = (1 - t) * (1 - t) * 62 + 2 * (1 - t) * t * 36 + t * t * 62;
+                    const dx = 2 * (1 - t) * (110 - 32) + 2 * t * (188 - 110);
+                    const dy = 2 * (1 - t) * (36 - 62) + 2 * t * (62 - 36);
+                    const angle = Math.atan2(dy, dx);
+                    ctx.save();
+                    ctx.translate(x, y);
+                    ctx.rotate(angle);
+                    ctx.fillText(label[i], 0, 0);
+                    ctx.restore();
+                }
+
+                const drawLaurelSide = (mirror) => {
+                    ctx.save();
+                    if (mirror) {
+                        ctx.translate(220, 0);
+                        ctx.scale(-1, 1);
+                    }
+                    ctx.beginPath();
+                    ctx.moveTo(108, 210);
+                    ctx.bezierCurveTo(62, 195, 44, 152, 54, 88);
+                    ctx.lineWidth = 2.2;
+                    ctx.strokeStyle = '#000000';
+                    ctx.stroke();
+
+                    const leaves = [
+                        [48, 100, 4, 10, -25], [45, 118, 4, 10, -32], [46, 137, 4.2, 10.5, -40],
+                        [51, 156, 4.2, 10.5, -48], [60, 174, 4.2, 10.5, -58], [73, 190, 4.2, 10, -68],
+                        [90, 202, 4, 9.5, -78], [58, 94, 3.8, 9, 15], [56, 112, 3.8, 9.5, 10],
+                        [58, 130, 4, 9.5, 2], [63, 148, 4, 9.5, -8], [72, 165, 4, 9.5, -18],
+                        [84, 180, 4, 9, -28], [98, 193, 3.8, 8.5, -38]
+                    ];
+                    ctx.fillStyle = '#000000';
+                    leaves.forEach(([cx, cy, rx, ry, deg]) => {
+                        ctx.save();
+                        ctx.translate(cx, cy);
+                        ctx.rotate((deg * Math.PI) / 180);
+                        ctx.beginPath();
+                        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+                    });
+                    ctx.restore();
+                };
+
+                drawLaurelSide(false);
+                drawLaurelSide(true);
+
+                ctx.beginPath();
+                ctx.arc(110, 209, 3.5, 0, Math.PI * 2);
+                ctx.fillStyle = '#000000';
+                ctx.fill();
+
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#000000';
+                ctx.fillStyle = '#ffffff';
+
+                ctx.beginPath();
+                ctx.moveTo(74, 108);
+                ctx.lineTo(110, 113);
+                ctx.lineTo(146, 108);
+                ctx.lineTo(146, 146);
+                ctx.lineTo(110, 150);
+                ctx.lineTo(74, 146);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(78, 104);
+                ctx.quadraticCurveTo(94, 104, 110, 111);
+                ctx.lineTo(110, 147);
+                ctx.quadraticCurveTo(94, 141, 78, 142);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(142, 104);
+                ctx.quadraticCurveTo(126, 104, 110, 111);
+                ctx.lineTo(110, 147);
+                ctx.quadraticCurveTo(126, 141, 142, 142);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(124, 106);
+                ctx.lineTo(131, 105);
+                ctx.lineTo(131, 132);
+                ctx.lineTo(127.5, 127);
+                ctx.lineTo(124, 132);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.restore();
+                resolve(canvas.toDataURL('image/png'));
+            });
+        }
+
+        // Generar y descargar archivo PDF en exactamente 1 hoja A4 (210mm x 297mm)
         async function downloadPDF() {
             const btn = document.getElementById('btn-download-pdf');
             const originalHTML = btn.innerHTML;
             btn.disabled = true;
             btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Generando PDF...</span>`;
-            lucide.createIcons();
+            if (window.lucide) lucide.createIcons();
 
             const tpl = templatesData[currentDocType];
             const baseName = tpl
@@ -1305,91 +1473,86 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
                 : '';
 
             const filename = `${baseName}${safeAlumno}.pdf`;
-
-            let offscreenContainer = null;
+            let stageWrapper = null;
 
             try {
-                // 1. Clonar la hoja A4 fuera de contenedores con scroll para evitar cortes y páginas en blanco
+                const A4_WIDTH_PX = 794;
+                const A4_HEIGHT_PX = 1123;
+
                 const originalSheet = document.getElementById('documento-a4');
                 const cloneSheet = originalSheet.cloneNode(true);
+
+                cloneSheet.style.width = A4_WIDTH_PX + 'px';
+                cloneSheet.style.minWidth = A4_WIDTH_PX + 'px';
+                cloneSheet.style.maxWidth = A4_WIDTH_PX + 'px';
+                cloneSheet.style.height = A4_HEIGHT_PX + 'px';
+                cloneSheet.style.minHeight = A4_HEIGHT_PX + 'px';
+                cloneSheet.style.maxHeight = A4_HEIGHT_PX + 'px';
+                cloneSheet.style.padding = '56px 75px 60px 75px';
+                cloneSheet.style.boxSizing = 'border-box';
                 cloneSheet.style.boxShadow = 'none';
                 cloneSheet.style.margin = '0';
-                cloneSheet.style.width = '210mm';
-                cloneSheet.style.height = '296mm';
-                cloneSheet.style.minHeight = '296mm';
-                cloneSheet.style.maxHeight = '296mm';
+                cloneSheet.style.background = '#ffffff';
                 cloneSheet.style.overflow = 'hidden';
 
-                // 2. Convertir el SVG del escudo a PNG nítido para que html2canvas lo dibuje siempre
                 if (!institutionData.customLogoBase64) {
-                    const svgEl = cloneSheet.querySelector('#escudo-svg-wrapper svg');
-                    if (svgEl) {
-                        const svgData = new XMLSerializer().serializeToString(svgEl);
-                        const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
-                        const url = URL.createObjectURL(svgBlob);
-
-                        const pngDataUrl = await new Promise((resolve, reject) => {
-                            const img = new Image();
-                            img.onload = () => {
-                                const canvas = document.createElement('canvas');
-                                canvas.width = 440;
-                                canvas.height = 480;
-                                const ctx = canvas.getContext('2d');
-                                ctx.fillStyle = '#ffffff';
-                                ctx.fillRect(0, 0, canvas.width, canvas.height);
-                                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                                URL.revokeObjectURL(url);
-                                resolve(canvas.toDataURL('image/png'));
-                            };
-                            img.onerror = (e) => {
-                                URL.revokeObjectURL(url);
-                                reject(e);
-                            };
-                            img.src = url;
-                        });
-
-                        const svgWrapper = cloneSheet.querySelector('#escudo-svg-wrapper');
-                        svgWrapper.innerHTML = `<img src="${pngDataUrl}" style="width:96px;height:104px;object-fit:contain;display:block;" />`;
+                    const svgWrapper = cloneSheet.querySelector('#escudo-svg-wrapper');
+                    if (svgWrapper) {
+                        const pngDataUrl = await renderEscudoToPng();
+                        svgWrapper.innerHTML = `<img src="${pngDataUrl}" style="width:96px;height:104px;object-fit:contain;display:block;margin:0 auto;" />`;
                     }
                 }
 
-                // Montar clon invisible en la esquina superior izquierda (scroll 0,0)
-                offscreenContainer = document.createElement('div');
-                offscreenContainer.style.position = 'fixed';
-                offscreenContainer.style.left = '-9999px';
-                offscreenContainer.style.top = '0';
-                offscreenContainer.style.width = '210mm';
-                offscreenContainer.style.background = '#ffffff';
-                offscreenContainer.appendChild(cloneSheet);
-                document.body.appendChild(offscreenContainer);
+                stageWrapper = document.createElement('div');
+                stageWrapper.style.position = 'fixed';
+                stageWrapper.style.left = '0';
+                stageWrapper.style.top = '0';
+                stageWrapper.style.width = A4_WIDTH_PX + 'px';
+                stageWrapper.style.height = A4_HEIGHT_PX + 'px';
+                stageWrapper.style.zIndex = '99999';
+                stageWrapper.style.background = '#ffffff';
+                stageWrapper.style.pointerEvents = 'none';
+                stageWrapper.appendChild(cloneSheet);
+                document.body.appendChild(stageWrapper);
 
-                const opt = {
-                    margin: 0,
-                    filename: filename,
-                    image: { type: 'jpeg', quality: 0.98 },
-                    html2canvas: {
-                        scale: 2,
-                        useCORS: true,
-                        scrollX: 0,
-                        scrollY: 0,
-                        windowWidth: 794
-                    },
-                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-                    pagebreak: { mode: ['avoid-all'] }
-                };
+                await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 120)));
 
-                await html2pdf().set(opt).from(cloneSheet).save();
+                const canvas = await html2canvas(cloneSheet, {
+                    scale: 2,
+                    width: A4_WIDTH_PX,
+                    height: A4_HEIGHT_PX,
+                    windowWidth: A4_WIDTH_PX,
+                    windowHeight: A4_HEIGHT_PX,
+                    scrollX: 0,
+                    scrollY: 0,
+                    x: 0,
+                    y: 0,
+                    backgroundColor: '#ffffff',
+                    useCORS: true
+                });
+
+                const imgData = canvas.toDataURL('image/jpeg', 0.98);
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({
+                    orientation: 'portrait',
+                    unit: 'mm',
+                    format: 'a4'
+                });
+
+                pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297);
+                pdf.save(filename);
+
                 showToast(`PDF descargado en 1 hoja A4: ${filename}`);
             } catch (err) {
                 console.error('Error generando PDF:', err);
                 showToast('Error al generar el PDF');
             } finally {
-                if (offscreenContainer && offscreenContainer.parentNode) {
-                    offscreenContainer.parentNode.removeChild(offscreenContainer);
+                if (stageWrapper && stageWrapper.parentNode) {
+                    stageWrapper.parentNode.removeChild(stageWrapper);
                 }
                 btn.disabled = false;
                 btn.innerHTML = originalHTML;
-                lucide.createIcons();
+                if (window.lucide) lucide.createIcons();
             }
         }
 
