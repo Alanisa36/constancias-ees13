@@ -43,10 +43,10 @@
         /* Estilos de hoja A4 oficial */
         .a4-sheet {
             width: 210mm;
-            min-height: 297mm;
+            min-height: 296mm;
             background: #ffffff;
             box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
-            padding: 16mm 20mm 18mm 20mm;
+            padding: 15mm 20mm 16mm 20mm;
             box-sizing: border-box;
             color: #000000;
             position: relative;
@@ -1282,72 +1282,13 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
                 const adeudaVal = document.getElementById('bach-adeuda').value.trim();
                 adeuda = adeudaVal
                     ? `: <strong>${escapeHTML(adeudaVal)}</strong>.`
-                    : `<span class="tracking-widest text-slate-600">…………………………………………………………………………………………………………………………………………………</span>`;
-                const idiomaVal = document.getElementById('bach-idioma').value.trim();
-                idioma = idiomaVal ? `<strong>${escapeHTML(idiomaVal)}</strong>` : '<strong>INGLES</strong>';
-            } 
-            else if (currentDocType === 'pase') {
-                curso = formatField(document.getElementById('pase-curso').value, '………………………………');
-                estadoPase = escapeHTML(document.getElementById('pase-estado').value);
-                const destinoVal = document.getElementById('pase-destino').value.trim();
-                destino = destinoVal
-                    ? `para proseguir sus estudios en <strong>${escapeHTML(destinoVal)}</strong>`
-                    : 'para proseguir sus estudios en el establecimiento educativo que corresponda';
-                const adeudaVal = document.getElementById('pase-adeuda').value.trim();
-                adeuda = adeudaVal
-                    ? `<strong>${escapeHTML(adeudaVal)}</strong>.`
-                    : `<span class="tracking-widest text-slate-600">………………………………………………………………………………</span>`;
-            } 
-            else {
-                // Modelo personalizado creado por el usuario
-                curso = formatField(document.getElementById('dyn-curso').value, '………………………………');
-                orientacion = formatField(document.getElementById('dyn-orientacion').value, '………………………………………');
-                resolucion = formatField(document.getElementById('dyn-resolucion').value, '…………..');
-                const adeudaVal = document.getElementById('dyn-adeuda').value.trim();
-                adeuda = adeudaVal ? `<strong>${escapeHTML(adeudaVal)}</strong>` : `<span class="tracking-widest text-slate-600">………………………………</span>`;
-                const idiomaVal = document.getElementById('dyn-idioma').value.trim();
-                idioma = idiomaVal ? `<strong>${escapeHTML(idiomaVal)}</strong>` : '<strong>INGLÉS</strong>';
-                destino = formatField(document.getElementById('dyn-destino').value, 'las autoridades que lo exijan');
-                campoExtra = formatField(document.getElementById('dyn-extra').value, '…………………………');
-            }
-
-            // Compilar párrafos desde la plantilla editable
-            const paragraphs = (tpl.bodyTemplate || '').split(/\n\s*\n/).filter(p => p.trim() !== '');
-            cuerpoEl.innerHTML = paragraphs.map(rawP => {
-                let htmlP = escapeHTML(rawP.trim());
-                // Soporte para negritas con **texto**
-                htmlP = htmlP.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-                // Reemplazo de etiquetas dinámicas
-                htmlP = htmlP
-                    .replace(/\{ESCUELA_CUERPO\}/g, escuelaCuerpo)
-                    .replace(/\{CIUDAD\}/g, ciudadSola)
-                    .replace(/\{LOCALIDAD\}/g, localidad)
-                    .replace(/\{ALUMNO\}/g, alumno)
-                    .replace(/\{DNI\}/g, dni)
-                    .replace(/\{ORIENTACION\}/g, orientacion)
-                    .replace(/\{RESOLUCION\}/g, resolucion)
-                    .replace(/\{ADEUDA\}/g, adeuda)
-                    .replace(/\{IDIOMA\}/g, idioma)
-                    .replace(/\{CURSO\}/g, curso)
-                    .replace(/\{ESTADO_PASE\}/g, estadoPase)
-                    .replace(/\{DESTINO\}/g, destino)
-                    .replace(/\{CAMPO_EXTRA\}/g, campoExtra)
-                    .replace(/\{DIA\}/g, dia)
-                    .replace(/\{MES\}/g, mes)
-                    .replace(/\{ANIO\}/g, anio);
-                return `<p>${htmlP}</p>`;
-            }).join('');
-        }
-
-        // Generar y descargar archivo PDF con html2pdf.js
-        function downloadPDF() {
+        // Generar y descargar archivo PDF con html2pdf.js (1 hoja A4 exacta + escudo rasterizado)
+        async function downloadPDF() {
             const btn = document.getElementById('btn-download-pdf');
             const originalHTML = btn.innerHTML;
             btn.disabled = true;
             btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Generando PDF...</span>`;
             lucide.createIcons();
-
-            const element = document.getElementById('documento-a4');
 
             const tpl = templatesData[currentDocType];
             const baseName = tpl
@@ -1365,32 +1306,91 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
 
             const filename = `${baseName}${safeAlumno}.pdf`;
 
-            // Quitar sombra temporalmente para exportación limpia
-            const prevShadow = element.style.boxShadow;
-            element.style.boxShadow = 'none';
+            let offscreenContainer = null;
 
-            const opt = {
-                margin: 0,
-                filename: filename,
-                image: { type: 'jpeg', quality: 0.98 },
-                html2canvas: { scale: 2, useCORS: true, letterRendering: true },
-                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-            };
+            try {
+                // 1. Clonar la hoja A4 fuera de contenedores con scroll para evitar cortes y páginas en blanco
+                const originalSheet = document.getElementById('documento-a4');
+                const cloneSheet = originalSheet.cloneNode(true);
+                cloneSheet.style.boxShadow = 'none';
+                cloneSheet.style.margin = '0';
+                cloneSheet.style.width = '210mm';
+                cloneSheet.style.height = '296mm';
+                cloneSheet.style.minHeight = '296mm';
+                cloneSheet.style.maxHeight = '296mm';
+                cloneSheet.style.overflow = 'hidden';
 
-            html2pdf().set(opt).from(element).save().then(() => {
-                element.style.boxShadow = prevShadow;
-                btn.disabled = false;
-                btn.innerHTML = originalHTML;
-                lucide.createIcons();
-                showToast(`PDF descargado: ${filename}`);
-            }).catch((err) => {
+                // 2. Convertir el SVG del escudo a PNG nítido para que html2canvas lo dibuje siempre
+                if (!institutionData.customLogoBase64) {
+                    const svgEl = cloneSheet.querySelector('#escudo-svg-wrapper svg');
+                    if (svgEl) {
+                        const svgData = new XMLSerializer().serializeToString(svgEl);
+                        const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+                        const url = URL.createObjectURL(svgBlob);
+
+                        const pngDataUrl = await new Promise((resolve, reject) => {
+                            const img = new Image();
+                            img.onload = () => {
+                                const canvas = document.createElement('canvas');
+                                canvas.width = 440;
+                                canvas.height = 480;
+                                const ctx = canvas.getContext('2d');
+                                ctx.fillStyle = '#ffffff';
+                                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                                URL.revokeObjectURL(url);
+                                resolve(canvas.toDataURL('image/png'));
+                            };
+                            img.onerror = (e) => {
+                                URL.revokeObjectURL(url);
+                                reject(e);
+                            };
+                            img.src = url;
+                        });
+
+                        const svgWrapper = cloneSheet.querySelector('#escudo-svg-wrapper');
+                        svgWrapper.innerHTML = `<img src="${pngDataUrl}" style="width:96px;height:104px;object-fit:contain;display:block;" />`;
+                    }
+                }
+
+                // Montar clon invisible en la esquina superior izquierda (scroll 0,0)
+                offscreenContainer = document.createElement('div');
+                offscreenContainer.style.position = 'fixed';
+                offscreenContainer.style.left = '-9999px';
+                offscreenContainer.style.top = '0';
+                offscreenContainer.style.width = '210mm';
+                offscreenContainer.style.background = '#ffffff';
+                offscreenContainer.appendChild(cloneSheet);
+                document.body.appendChild(offscreenContainer);
+
+                const opt = {
+                    margin: 0,
+                    filename: filename,
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: {
+                        scale: 2,
+                        useCORS: true,
+                        scrollX: 0,
+                        scrollY: 0,
+                        windowWidth: 794
+                    },
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                    pagebreak: { mode: ['avoid-all'] }
+                };
+
+                await html2pdf().set(opt).from(cloneSheet).save();
+                showToast(`PDF descargado en 1 hoja A4: ${filename}`);
+            } catch (err) {
                 console.error('Error generando PDF:', err);
-                element.style.boxShadow = prevShadow;
+                showToast('Error al generar el PDF');
+            } finally {
+                if (offscreenContainer && offscreenContainer.parentNode) {
+                    offscreenContainer.parentNode.removeChild(offscreenContainer);
+                }
                 btn.disabled = false;
                 btn.innerHTML = originalHTML;
                 lucide.createIcons();
-                showToast('Error al generar el PDF');
-            });
+            }
         }
 
         // Notificación Toast Flotante
