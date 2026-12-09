@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E.E.S. Nº 13 - Sistema de Emisión de Constancias Oficiales</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- html2pdf.js para exportación directa a PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- Iconos Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter para UI y Liberation Serif para documento oficial -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Liberation+Serif:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        docOficial: ['"Times New Roman"', '"Liberation Serif"', 'Times', 'serif'],
+                    },
+                    colors: {
+                        institucional: {
+                            50: '#f0f4f8',
+                            100: '#d9e2ec',
+                            200: '#bcccdc',
+                            600: '#334e68',
+                            700: '#243b53',
+                            800: '#102a43',
+                            900: '#0a1c2e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilos de hoja A4 oficial */
+        .a4-sheet {
+            width: 210mm;
+            min-height: 297mm;
+            background: #ffffff;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            padding: 16mm 20mm 18mm 20mm;
+            box-sizing: border-box;
+            color: #000000;
+            position: relative;
+            margin: 0 auto;
+        }
+
+        /* Escala horizontal en pantallas medianas/chicas para no cortar la hoja A4 */
+        @media (max-width: 1280px) {
+            .preview-wrapper {
+                overflow-x: auto;
+                padding-bottom: 1rem;
+            }
+        }
+
+        /* Reglas estrictas de impresión A4 */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #documento-a4, #documento-a4 * {
+                visibility: visible;
+            }
+            #documento-a4 {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 210mm;
+                min-height: 297mm;
+                margin: 0;
+                padding: 16mm 20mm 18mm 20mm;
+                box-shadow: none !important;
+                border: none !important;
+            }
+            @page {
+                size: A4 portrait;
+                margin: 0;
+            }
+        }
+
+        /* Scrollbar sutil */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Notificación Toast Flotante -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-institucional-800 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm font-medium">
+            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400"></i>
+            <span id="toast-message">Acción completada</span>
+        </div>
+    </div>
+
+    <!-- Barra Superior -->
+    <header class="bg-institucional-800 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-white/10 p-2 rounded-lg">
+                    <i data-lucide="file-badge" class="w-6 h-6 text-sky-300"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">E.E.S. Nº 13 — Secretaría Administrativa</h1>
+                    <p class="text-xs text-slate-300">Villa Ballester · Distrito Gral. San Martín · Región VII</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button type="button" onclick="toggleTemplateEditorModal()" class="flex items-center gap-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg border border-amber-400/30 transition">
+                    <i data-lucide="file-edit" class="w-4 h-4 text-amber-300"></i>
+                    <span>Editar / Crear Modelos</span>
+                </button>
+                <button type="button" onclick="toggleConfigModal()" class="flex items-center gap-2 bg-institucional-700 hover:bg-institucional-600 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg border border-white/15 transition">
+                    <i data-lucide="settings-2" class="w-4 h-4 text-sky-300"></i>
+                    <span>Configurar Institución</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Modal / Panel de Edición y Creación de Modelos -->
+    <div id="template-editor-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <!-- Cabecera Modal -->
+            <div class="px-6 py-4 bg-institucional-800 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="file-edit" class="w-5 h-5 text-amber-300"></i>
+                    <div>
+                        <h2 class="text-base font-bold">Editor y Creador de Modelos de Constancias</h2>
+                        <p class="text-xs text-slate-300">Modificá los textos legales o creá constancias nuevas sin tocar código</p>
+                    </div>
+                </div>
+                <button type="button" onclick="toggleTemplateEditorModal()" class="text-slate-300 hover:text-white p-1.5 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Cuerpo del Editor -->
+            <div class="p-6 overflow-y-auto space-y-5 flex-1">
+                <!-- Selector de acción: Editar actual o Crear nuevo -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
+                    <div class="flex items-center gap-2">
+                        <label class="text-xs font-bold uppercase text-slate-600">Editando modelo:</label>
+                        <select id="editor-model-select" onchange="loadModelIntoEditor(this.value)" class="rounded-xl border border-slate-300 px-3 py-1.5 text-sm font-semibold text-institucional-800 bg-slate-50 outline-none focus:ring-2 focus:ring-institucional-600">
+                        </select>
+                    </div>
+                    <button type="button" onclick="prepareNewModelEditor()" class="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-xs transition">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>+ Crear Nueva Constancia</span>
+                    </button>
+                </div>
+
+                <!-- Datos del Modelo -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nombre del Botón (en la App) *</label>
+                        <input type="text" id="ed-tab-name" placeholder="Ej: Alumno Regular" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Subtítulo corto del botón</label>
+                        <input type="text" id="ed-tab-sub" placeholder="Ej: Cursada vigente" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Título Oficial Subrayado (en la Hoja A4) *</label>
+                    <input type="text" id="ed-doc-title" placeholder="Ej: CONSTANCIA DE ALUMNO REGULAR" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm uppercase font-semibold focus:ring-2 focus:ring-institucional-600 outline-none">
+                </div>
+
+                <!-- Etiquetas insertables con 1 clic -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-xs font-bold text-slate-700">Cuerpo de la Constancia (Podés usar etiquetas automáticas)</label>
+                        <span class="text-[11px] text-slate-500">Clic para insertar variable:</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 mb-2 bg-slate-50 p-2 rounded-xl border border-slate-200">
+                        <button type="button" onclick="insertTag('{ALUMNO}')" class="text-[11px] bg-white hover:bg-institucional-50 text-institucional-800 font-mono font-semibold px-2 py-1 rounded border border-slate-300 shadow-2xs">{ALUMNO}</button>
+                        <button type="button" onclick="insertTag('{DNI}')" class="text-[11px] bg-white hover:bg-institucional-50 text-institucional-800 font-mono font-semibold px-2 py-1 rounded border border-slate-300 shadow-2xs">{DNI}</button>
+                        <button type="button" onclick="insertTag('{ORIENTACION}')" class="text-[11px] bg-white hover:bg-institucional-50 text-institucional-800 font-mono font-semibold px-2 py-1 rounded border border-slate-300 shadow-2xs">{ORIENTACION}</button>
+                        <button type="button" onclick="insertTag('{RESOLUCION}')" class="text-[11px] bg-white hover:bg-institucional-50 text-institucional-800 font-mono font-semibold px-2 py-1 rounded border border-slate-300 shadow-2xs">{RESOLUCION}</button>
+                        <button type="button" onclick="insertTag('{ADEUDA}')" class="text-[11px] bg-white hover:bg-institucional-50 text-institucional-800 font-mono font-semibold px-2 py-1 rounded border border-slate-300 shadow-2xs">{ADEUDA}</button>
+                        <button type="button" onclick="insertTag('{IDIOMA}')" class="text-[11px] bg-white hover:bg-institucional-50 text-institucional-800 font-mono font-semibold px-2 py-1 rounded border border-slate-300 shadow-2xs">{IDIOMA}</button>
+                        <button type="button" onclick="insertTag('{CURSO}')" class="text-[11px] bg-white hover:bg-institucional-50 text-institucional-800 font-mono font-semibold px-2 py-1 rounded border border-slate-300 shadow-2xs">{CURSO}</button>
+                        <button type="button" onclick="insertTag('{DESTINO}')" class="text-[11px] bg-white hover:bg-institucional-50 text-institucional-800 font-mono font-semibold px-2 py-1 rounded border border-slate-300 shadow-2xs">{DESTINO}</button>
+                        <button type="button" onclick="insertTag('{CAMPO_EXTRA}')" class="text-[11px] bg-amber-50 hover:bg-amber-100 text-amber-900 font-mono font-semibold px-2 py-1 rounded border border-amber-300 shadow-2xs">{CAMPO_EXTRA}</button>
+                    </div>
+
+                    <textarea id="ed-body-text" rows="8" class="w-full rounded-xl border border-slate-300 p-3 text-sm leading-relaxed focus:ring-2 focus:ring-institucional-600 outline-none font-sans" placeholder="Escribí los párrafos separados por un Enter..."></textarea>
+                    <p class="text-[11px] text-slate-500 mt-1">
+                        * Nota: El encabezado institucional, la fecha en Villa Ballester y el doble pie de firmas se agregan automáticamente. Usá <code class="bg-slate-100 px-1 rounded">**texto**</code> para poner palabras en <strong>negrita</strong>.
+                    </p>
+                </div>
+
+                <!-- Configuración opcional de campo extra para modelos nuevos -->
+                <div id="ed-extra-field-box" class="bg-amber-50/70 border border-amber-200 rounded-xl p-3.5">
+                    <label class="block text-xs font-bold text-amber-900 mb-1">Etiqueta del {CAMPO_EXTRA} (Si usás un dato adicional en este modelo)</label>
+                    <input type="text" id="ed-extra-label" placeholder="Ej: Turno / Horario de cursada / Motivo de presentación" class="w-full rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+            </div>
+
+            <!-- Pie Modal con Acciones -->
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <button type="button" id="btn-delete-custom-model" onclick="deleteCurrentEditingModel()" class="hidden text-xs font-semibold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-3 py-2 rounded-xl border border-rose-200 transition">
+                        Eliminar este modelo
+                    </button>
+                    <button type="button" onclick="resetSingleModelDefault()" id="btn-reset-default-model" class="text-xs font-semibold text-slate-600 hover:text-slate-800 underline px-2 py-1">
+                        Restaurar texto original
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="toggleTemplateEditorModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-semibold transition">
+                        Cancelar
+                    </button>
+                    <button type="button" onclick="saveModelFromEditor()" class="px-5 py-2 rounded-xl bg-institucional-800 hover:bg-institucional-900 text-white text-sm font-semibold shadow-sm transition flex items-center gap-1.5">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>Guardar Modelo</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panel Colapsable de Configuración Institucional -->
+    <div id="config-panel" class="hidden bg-white border-b border-slate-200 shadow-inner">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-5">
+            <div class="flex items-center justify-between mb-4 pb-2 border-b border-slate-100">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="building-2" class="w-5 h-5 text-institucional-700"></i>
+                    <h2 class="text-sm sm:text-base font-bold text-slate-800">Datos Fijos del Membrete Oficial</h2>
+                    <span class="text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-medium">Preconfigurado E.E.S. Nº 13</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="resetInstitutionDefaults()" class="text-xs text-slate-500 hover:text-institucional-700 underline px-2 py-1">
+                        Restaurar valores E.E.S. Nº 13
+                    </button>
+                    <button type="button" onclick="toggleConfigModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Organismo Superior (Línea 1)</label>
+                    <input type="text" id="inst-linea1" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none" oninput="saveAndUpdate()">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Dirección Provincial (Línea 2)</label>
+                    <input type="text" id="inst-linea2" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none" oninput="saveAndUpdate()">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Establecimiento (Ej: Escuela de Educación Secundaria Nº: 13)</label>
+                    <input type="text" id="inst-escuela" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none" oninput="saveAndUpdate()">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre corto en cuerpo de texto</label>
+                    <input type="text" id="inst-escuela-cuerpo" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none" oninput="saveAndUpdate()">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Distrito</label>
+                    <input type="text" id="inst-distrito" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none" oninput="saveAndUpdate()">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Región</label>
+                    <input type="text" id="inst-region" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none" oninput="saveAndUpdate()">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Localidad y Provincia</label>
+                    <input type="text" id="inst-localidad" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none" oninput="saveAndUpdate()">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Escudo Personalizado (Opcional)</label>
+                    <div class="flex items-center gap-2">
+                        <input type="file" id="inst-logo-input" accept="image/*" onchange="handleLogoUpload(event)" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-institucional-50 file:text-institucional-700 hover:file:bg-institucional-100 cursor-pointer border border-slate-200 rounded-lg">
+                        <button type="button" onclick="removeLogo()" id="btn-remove-logo" class="hidden text-xs text-rose-600 hover:text-rose-700 font-medium px-2 py-1.5 rounded-lg border border-rose-200 hover:bg-rose-50 whitespace-nowrap">
+                            Usar SVG
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contenedor Principal en 2 Columnas -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- COLUMNA IZQUIERDA: Selector y Formulario (5 columnas) -->
+        <section class="lg:col-span-5 space-y-4">
+
+            <!-- Paso 1: Selector Superior de Tipo de Constancia -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4">
+                <div class="flex items-center justify-between mb-2.5">
+                    <span class="text-xs font-bold uppercase tracking-wider text-institucional-600 flex items-center gap-1.5">
+                        <span class="w-5 h-5 rounded-full bg-institucional-800 text-white inline-flex items-center justify-center text-[11px]">1</span>
+                        Seleccionar Tipo de Constancia
+                    </span>
+                    <button type="button" onclick="toggleTemplateEditorModal(true)" class="text-xs font-semibold text-institucional-700 hover:text-institucional-900 bg-institucional-50 hover:bg-institucional-100 px-2.5 py-1 rounded-lg border border-institucional-200 transition flex items-center gap-1">
+                        <i data-lucide="pencil" class="w-3 h-3"></i>
+                        Editar este texto
+                    </button>
+                </div>
+
+                <!-- Contenedor Dinámico de Pestañas de Modelos -->
+                <div id="doc-tabs-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <!-- Se renderiza dinámicamente desde JS -->
+                </div>
+            </div>
+
+            <!-- Paso 2: Formulario de Carga de Datos -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5">
+                <div class="flex items-center justify-between mb-4 pb-2.5 border-b border-slate-100">
+                    <span class="text-xs font-bold uppercase tracking-wider text-institucional-600 flex items-center gap-1.5">
+                        <span class="w-5 h-5 rounded-full bg-institucional-800 text-white inline-flex items-center justify-center text-[11px]">2</span>
+                        Completar Datos del Alumno/a
+                    </span>
+                    <button type="button" onclick="clearStudentFields()" class="text-xs text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 font-semibold flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition">
+                        <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+                        Limpiar datos del alumno
+                    </button>
+                </div>
+
+                <form id="constancia-form" class="space-y-3.5" onsubmit="event.preventDefault();">
+
+                    <!-- Datos Personales Comunes -->
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                        <div class="sm:col-span-8">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Apellido y Nombre del Alumno/a *</label>
+                            <input type="text" id="campo-alumno" placeholder="Ej: GÓMEZ, Valentín Ezequiel" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 focus:border-institucional-600 outline-none transition" oninput="updatePreview()">
+                        </div>
+
+                        <div class="sm:col-span-4">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">DNI Nº *</label>
+                            <input type="text" id="campo-dni" placeholder="Ej: 46.123.456" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 focus:border-institucional-600 outline-none transition" oninput="updatePreview()">
+                        </div>
+                    </div>
+
+                    <!-- BLOQUE 1: CONSTANCIA DE TÍTULO EN TRÁMITE (Modelo Exacto E.E.S. Nº 13) -->
+                    <div id="fields-titulo" class="space-y-3.5 pt-2.5 border-t border-slate-100">
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                            <div class="sm:col-span-7">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Orientación *</label>
+                                <input type="text" id="tit-orientacion" list="orientaciones-sugeridas" placeholder="Ej: Ciencias Sociales" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none" oninput="updatePreview()">
+                                <datalist id="orientaciones-sugeridas">
+                                    <option value="Ciencias Sociales">
+                                    <option value="Economía y Administración">
+                                    <option value="Ciencias Naturales">
+                                    <option value="Arte">
+                                    <option value="Comunicación">
+                                    <option value="Educación Física">
+                                    <option value="Lenguas Extranjeras">
+                                </datalist>
+                            </div>
+
+                            <div class="sm:col-span-5">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Resolución Ministerial Nº *</label>
+                                <input type="text" id="tit-resolucion" placeholder="Ej: 3828/09" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none" oninput="updatePreview()">
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-xs font-semibold text-slate-700">Espacios curriculares / asignaturas que adeuda</label>
+                                <button type="button" onclick="setNoDebt('tit-adeuda')" class="text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-md transition flex items-center gap-1">
+                                    <i data-lucide="check" class="w-3 h-3"></i>
+                                    NINGUNO (Egresó sin adeudar)
+                                </button>
+                            </div>
+                            <textarea id="tit-adeuda" rows="2" placeholder="Escriba las materias pendientes o presione 'NINGUNO'..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none resize-none" oninput="updatePreview()"></textarea>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Idioma/s cursado/s</label>
+                            <input type="text" id="tit-idioma" value="INGLÉS" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none" oninput="updatePreview()">
+                        </div>
+                    </div>
+
+                    <!-- BLOQUE 2: FINALIZACIÓN 6° AÑO (CONSTANCIA GENERAL - Res. 302/12) -->
+                    <div id="fields-finalizacion6" class="hidden space-y-3.5 pt-2.5 border-t border-slate-100">
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                            <div class="sm:col-span-7">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Orientación *</label>
+                                <input type="text" id="fin6-orientacion" list="orientaciones-sugeridas" placeholder="Ej: Ciencias Sociales" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none" oninput="updatePreview()">
+                            </div>
+                            <div class="sm:col-span-5">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Resolución Ministerial Nº</label>
+                                <input type="text" id="fin6-resolucion" value="302/12" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none" oninput="updatePreview()">
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-xs font-semibold text-slate-700">Espacios curriculares / asignaturas que adeuda</label>
+                                <button type="button" onclick="setNoDebt('fin6-adeuda')" class="text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-md transition flex items-center gap-1">
+                                    <i data-lucide="check" class="w-3 h-3"></i>
+                                    NINGUNO (Sin adeudar)
+                                </button>
+                            </div>
+                            <textarea id="fin6-adeuda" rows="2" placeholder="Detalle las materias pendientes o presione 'NINGUNO'..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none resize-none" oninput="updatePreview()"></textarea>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Idioma/s cursado/s</label>
+                            <input type="text" id="fin6-idioma" value="INGLÉS" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none" oninput="updatePreview()">
+                        </div>
+                    </div>
+
+                    <!-- BLOQUE 3: BACHILLER NOCHE RES. 1121/02 (CONSTANCIA GENERAL) -->
+                    <div id="fields-bachiller1121" class="hidden space-y-3.5 pt-2.5 border-t border-slate-100">
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                            <div class="sm:col-span-7">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Modalidad / Orientación *</label>
+                                <input type="text" id="bach-orientacion" list="orientaciones-sugeridas" placeholder="Ej: Economía y Gestión de las Organizaciones" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none" oninput="updatePreview()">
+                            </div>
+                            <div class="sm:col-span-5">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Resolución DGCyE Nº</label>
+                                <input type="text" id="bach-resolucion" value="1121/02" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none" oninput="updatePreview()">
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-xs font-semibold text-slate-700">Espacios curriculares / asignaturas que adeuda *</label>
+                                <button type="button" onclick="setNoDebt('bach-adeuda')" class="text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-md transition flex items-center gap-1">
+                                    <i data-lucide="check" class="w-3 h-3"></i>
+                                    NINGUNO
+                                </button>
+                            </div>
+                            <textarea id="bach-adeuda" rows="2" placeholder="Detalle las asignaturas que adeuda el alumno..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none resize-none" oninput="updatePreview()"></textarea>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Idioma/s cursado/s</label>
+                            <input type="text" id="bach-idioma" value="INGLES" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none" oninput="updatePreview()">
+                        </div>
+                    </div>
+
+                    <!-- BLOQUE 4: CONSTANCIA DE PASE -->
+                    <div id="fields-pase" class="hidden space-y-3.5 pt-2.5 border-t border-slate-100">
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                            <div class="sm:col-span-6">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Último Año / Curso cursado *</label>
+                                <input type="text" id="pase-curso" placeholder="Ej: 3º Año 1ª División" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none" oninput="updatePreview()">
+                            </div>
+                            <div class="sm:col-span-6">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Estado del trámite</label>
+                                <select id="pase-estado" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-institucional-600 outline-none" onchange="updatePreview()">
+                                    <option value="en trámite el Pase">en trámite el Pase</option>
+                                    <option value="otorgado el Pase">otorgado el Pase</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Establecimiento educativo de destino (Opcional)</label>
+                            <input type="text" id="pase-destino" placeholder="Ej: E.E.S. Nº 8 de Gral. San Martín (vacío = el establecimiento que corresponda)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none" oninput="updatePreview()">
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-xs font-semibold text-slate-700">Materias / espacios curriculares adeudados</label>
+                                <button type="button" onclick="setNoDebt('pase-adeuda')" class="text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-md transition flex items-center gap-1">
+                                    <i data-lucide="check" class="w-3 h-3"></i>
+                                    NINGUNO
+                                </button>
+                            </div>
+                            <input type="text" id="pase-adeuda" placeholder="Ej: NINGUNO o detallar materias pendientes..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none" oninput="updatePreview()">
+                        </div>
+                    </div>
+
+                    <!-- BLOQUE DINÁMICO PARA MODELOS PERSONALIZADOS NUEVOS -->
+                    <div id="fields-custom-dynamic" class="hidden space-y-3.5 pt-2.5 border-t border-slate-100">
+                        <div id="dyn-wrap-curso" class="hidden">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Curso / Año y División</label>
+                            <input type="text" id="dyn-curso" placeholder="Ej: 4º Año 2ª División" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none" oninput="updatePreview()">
+                        </div>
+                        <div id="dyn-wrap-orientacion" class="hidden">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Orientación / Modalidad</label>
+                            <input type="text" id="dyn-orientacion" list="orientaciones-sugeridas" placeholder="Ej: Ciencias Sociales" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none" oninput="updatePreview()">
+                        </div>
+                        <div id="dyn-wrap-resolucion" class="hidden">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Resolución Ministerial / DGCyE Nº</label>
+                            <input type="text" id="dyn-resolucion" placeholder="Ej: 3828/09" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none" oninput="updatePreview()">
+                        </div>
+                        <div id="dyn-wrap-adeuda" class="hidden">
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-xs font-semibold text-slate-700">Materias / espacios curriculares adeudados</label>
+                                <button type="button" onclick="setNoDebt('dyn-adeuda')" class="text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-md transition flex items-center gap-1">
+                                    <i data-lucide="check" class="w-3 h-3"></i>
+                                    NINGUNO
+                                </button>
+                            </div>
+                            <input type="text" id="dyn-adeuda" placeholder="Detallar materias o NINGUNO..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none" oninput="updatePreview()">
+                        </div>
+                        <div id="dyn-wrap-idioma" class="hidden">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Idioma/s cursado/s</label>
+                            <input type="text" id="dyn-idioma" value="INGLÉS" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none" oninput="updatePreview()">
+                        </div>
+                        <div id="dyn-wrap-destino" class="hidden">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Establecimiento / Autoridad de destino</label>
+                            <input type="text" id="dyn-destino" placeholder="Ej: quien corresponda" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none" oninput="updatePreview()">
+                        </div>
+                        <div id="dyn-wrap-extra" class="hidden">
+                            <label id="dyn-label-extra" class="block text-xs font-semibold text-slate-700 mb-1">Dato Adicional</label>
+                            <input type="text" id="dyn-extra" placeholder="Complete este dato..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-institucional-600 outline-none" oninput="updatePreview()">
+                        </div>
+                    </div>
+
+                    <!-- Fecha de Emisión (Día / Mes / Año desglosados para el texto oficial) -->
+                    <div class="pt-2.5 border-t border-slate-100">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="block text-xs font-semibold text-slate-700">Fecha de Emisión (Villa Ballester)</label>
+                            <button type="button" onclick="setTodayDate(true)" class="text-xs bg-institucional-50 hover:bg-institucional-100 text-institucional-800 font-semibold px-2.5 py-1 rounded-lg border border-institucional-200 transition flex items-center gap-1.5">
+                                <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i>
+                                Hoy
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-12 gap-2">
+                            <div class="col-span-3">
+                                <input type="text" id="fecha-dia" placeholder="Día" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-sm text-center focus:ring-2 focus:ring-institucional-600 outline-none" oninput="updatePreview()">
+                                <span class="block text-[10px] text-slate-400 text-center mt-0.5">Día</span>
+                            </div>
+                            <div class="col-span-5">
+                                <input type="text" id="fecha-mes" placeholder="Mes" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-sm text-center focus:ring-2 focus:ring-institucional-600 outline-none" oninput="updatePreview()">
+                                <span class="block text-[10px] text-slate-400 text-center mt-0.5">Mes (minúscula)</span>
+                            </div>
+                            <div class="col-span-4">
+                                <input type="text" id="fecha-anio" placeholder="Año" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-sm text-center focus:ring-2 focus:ring-institucional-600 outline-none" oninput="updatePreview()">
+                                <span class="block text-[10px] text-slate-400 text-center mt-0.5">Año</span>
+                            </div>
+                        </div>
+                    </div>
+
+                </form>
+            </div>
+
+            <!-- Paso 3: Botones de Descarga e Impresión -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4">
+                <span class="text-xs font-bold uppercase tracking-wider text-institucional-600 flex items-center gap-1.5 mb-3">
+                    <span class="w-5 h-5 rounded-full bg-institucional-800 text-white inline-flex items-center justify-center text-[11px]">3</span>
+                    Emitir Documento Oficial
+                </span>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button type="button" onclick="downloadPDF()" id="btn-download-pdf" class="w-full bg-institucional-800 hover:bg-institucional-900 active:scale-[0.99] text-white font-semibold py-3 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-sm">
+                        <i data-lucide="file-down" class="w-4 h-4"></i>
+                        <span>Descargar PDF</span>
+                    </button>
+
+                    <button type="button" onclick="window.print()" class="w-full bg-white hover:bg-slate-50 active:scale-[0.99] text-slate-800 font-semibold py-3 px-4 rounded-xl border border-slate-300 shadow-sm transition flex items-center justify-center gap-2 text-sm">
+                        <i data-lucide="printer" class="w-4 h-4 text-slate-600"></i>
+                        <span>Imprimir</span>
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- COLUMNA DERECHA: Vista Previa en Hoja A4 Oficial (7 columnas) -->
+        <section class="lg:col-span-7 flex flex-col">
+            <div class="flex items-center justify-between mb-2.5 px-1">
+                <div class="flex items-center gap-2">
+                    <span class="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-600">Vista Previa Hoja A4 Oficial (210mm × 297mm)</h2>
+                </div>
+                <span class="text-xs text-slate-500">Listo para imprimir o descargar en PDF</span>
+            </div>
+
+            <!-- Contenedor de la Hoja A4 -->
+            <div class="preview-wrapper w-full bg-slate-200/75 p-4 sm:p-6 rounded-2xl border border-slate-300/80 flex justify-center">
+                
+                <!-- HOJA A4 OFICIAL E.E.S. Nº 13 -->
+                <div id="documento-a4" class="a4-sheet font-docOficial flex flex-col justify-between">
+                    
+                    <!-- SECCIÓN SUPERIOR Y CUERPO -->
+                    <div>
+                        <!-- Escudo Oficial E.E.S. Nº 13 -->
+                        <div class="flex justify-center mb-1.5">
+                            <!-- Escudo Vectorizado Nítido E.E.S. Nº 13 -->
+                            <div id="escudo-svg-wrapper" class="w-[96px] h-[104px] flex items-center justify-center">
+                                <svg viewBox="0 0 220 240" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                                    <!-- Contorno exterior del escudo -->
+                                    <path d="M 20,38 Q 110,8 200,38 L 194,132 C 188,184 152,216 110,232 C 68,216 32,184 26,132 Z" fill="#ffffff" stroke="#000000" stroke-width="6.5" stroke-linejoin="round"/>
+                                    <!-- Franja curva superior -->
+                                    <path d="M 22,74 Q 110,46 198,74" fill="none" stroke="#000000" stroke-width="5.5"/>
+                                    <!-- Arco invisible para texto curvo E.E.S. Nº 13 -->
+                                    <defs>
+                                        <path id="arco-escudo" d="M 32,62 Q 110,36 188,62" />
+                                    </defs>
+                                    <text fill="#000000" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="22" letter-spacing="1.5">
+                                        <textPath href="#arco-escudo" startOffset="50%" text-anchor="middle">E.E.S. Nº 13</textPath>
+                                    </text>
+
+                                    <!-- Rama de Laurel Izquierda -->
+                                    <g fill="#000000">
+                                        <path d="M 108,210 C 62,195 44,152 54,88" fill="none" stroke="#000000" stroke-width="2.2"/>
+                                        <!-- Hojas externas izquierda -->
+                                        <ellipse cx="48" cy="100" rx="4" ry="10" transform="rotate(-25 48 100)"/>
+                                        <ellipse cx="45" cy="118" rx="4" ry="10" transform="rotate(-32 45 118)"/>
+                                        <ellipse cx="46" cy="137" rx="4.2" ry="10.5" transform="rotate(-40 46 137)"/>
+                                        <ellipse cx="51" cy="156" rx="4.2" ry="10.5" transform="rotate(-48 51 156)"/>
+                                        <ellipse cx="60" cy="174" rx="4.2" ry="10.5" transform="rotate(-58 60 174)"/>
+                                        <ellipse cx="73" cy="190" rx="4.2" ry="10" transform="rotate(-68 73 190)"/>
+                                        <ellipse cx="90" cy="202" rx="4" ry="9.5" transform="rotate(-78 90 202)"/>
+                                        <!-- Hojas internas izquierda -->
+                                        <ellipse cx="58" cy="94" rx="3.8" ry="9" transform="rotate(15 58 94)"/>
+                                        <ellipse cx="56" cy="112" rx="3.8" ry="9.5" transform="rotate(10 56 112)"/>
+                                        <ellipse cx="58" cy="130" rx="4" ry="9.5" transform="rotate(2 58 130)"/>
+                                        <ellipse cx="63" cy="148" rx="4" ry="9.5" transform="rotate(-8 63 148)"/>
+                                        <ellipse cx="72" cy="165" rx="4" ry="9.5" transform="rotate(-18 72 165)"/>
+                                        <ellipse cx="84" cy="180" rx="4" ry="9" transform="rotate(-28 84 180)"/>
+                                        <ellipse cx="98" cy="193" rx="3.8" ry="8.5" transform="rotate(-38 98 193)"/>
+                                    </g>
+
+                                    <!-- Rama de Laurel Derecha (espejo) -->
+                                    <g fill="#000000" transform="translate(220, 0) scale(-1, 1)">
+                                        <path d="M 108,210 C 62,195 44,152 54,88" fill="none" stroke="#000000" stroke-width="2.2"/>
+                                        <ellipse cx="48" cy="100" rx="4" ry="10" transform="rotate(-25 48 100)"/>
+                                        <ellipse cx="45" cy="118" rx="4" ry="10" transform="rotate(-32 45 118)"/>
+                                        <ellipse cx="46" cy="137" rx="4.2" ry="10.5" transform="rotate(-40 46 137)"/>
+                                        <ellipse cx="51" cy="156" rx="4.2" ry="10.5" transform="rotate(-48 51 156)"/>
+                                        <ellipse cx="60" cy="174" rx="4.2" ry="10.5" transform="rotate(-58 60 174)"/>
+                                        <ellipse cx="73" cy="190" rx="4.2" ry="10" transform="rotate(-68 73 190)"/>
+                                        <ellipse cx="90" cy="202" rx="4" ry="9.5" transform="rotate(-78 90 202)"/>
+                                        <ellipse cx="58" cy="94" rx="3.8" ry="9" transform="rotate(15 58 94)"/>
+                                        <ellipse cx="56" cy="112" rx="3.8" ry="9.5" transform="rotate(10 56 112)"/>
+                                        <ellipse cx="58" cy="130" rx="4" ry="9.5" transform="rotate(2 58 130)"/>
+                                        <ellipse cx="63" cy="148" rx="4" ry="9.5" transform="rotate(-8 63 148)"/>
+                                        <ellipse cx="72" cy="165" rx="4" ry="9.5" transform="rotate(-18 72 165)"/>
+                                        <ellipse cx="84" cy="180" rx="4" ry="9" transform="rotate(-28 84 180)"/>
+                                        <ellipse cx="98" cy="193" rx="3.8" ry="8.5" transform="rotate(-38 98 193)"/>
+                                    </g>
+
+                                    <!-- Nudo inferior de laureles -->
+                                    <circle cx="110" cy="209" r="3.5" fill="#000000"/>
+
+                                    <!-- Libro Abierto Central con Señalador -->
+                                    <g stroke="#000000" stroke-width="2" fill="#ffffff" stroke-linejoin="round">
+                                        <!-- Tapas exteriores -->
+                                        <path d="M 74,108 L 110,113 L 146,108 L 146,146 L 110,150 L 74,146 Z"/>
+                                        <!-- Hojas interiores izquierda y derecha -->
+                                        <path d="M 78,104 Q 94,104 110,111 L 110,147 Q 94,141 78,142 Z"/>
+                                        <path d="M 142,104 Q 126,104 110,111 L 110,147 Q 126,141 142,142 Z"/>
+                                        <!-- Señalador en página derecha -->
+                                        <polygon points="124,106 131,105 131,132 127.5,127 124,132" fill="#ffffff" stroke="#000000" stroke-width="1.8"/>
+                                    </g>
+                                </svg>
+                            </div>
+                            <!-- Contenedor para escudo personalizado opcional -->
+                            <div id="escudo-custom-wrapper" class="hidden w-[96px] h-[104px] flex items-center justify-center">
+                                <img id="escudo-custom-img" src="" alt="Escudo Institucional" class="max-w-full max-h-full object-contain">
+                            </div>
+                        </div>
+
+                        <!-- Encabezado Ministerial Centrado (Estilo Word Oficial) -->
+                        <div class="text-center font-bold uppercase text-black leading-[1.3] mt-1">
+                            <p id="prev-linea1" class="text-[12pt] tracking-normal">SUBSECRETARÍA DE EDUCACIÓN</p>
+                            <p id="prev-linea2" class="text-[12pt] tracking-normal">DIRECCIÓN PROVINCIAL DE EDUCACIÓN SECUNDARIA</p>
+                            <div class="pt-3 pb-3">
+                                <h1 id="prev-doc-titulo" class="text-[12pt] font-bold uppercase underline underline-offset-4 decoration-1">
+                                    CONSTANCIA DE CERTIFICADO DE ESTUDIO EN TRÁMITE
+                                </h1>
+                            </div>
+                        </div>
+
+                        <!-- Fila Institucional Limpia de Punta a Punta (Sin bordes divisorios) -->
+                        <div class="flex items-baseline justify-between text-[10.5pt] text-black mb-6">
+                            <span id="prev-fila-escuela" class="font-normal">Escuela de Educación Secundaria Nº: 13</span>
+                            <span id="prev-fila-distrito" class="font-normal"><strong>DISTRITO:</strong> Gral. San Martín</span>
+                            <span id="prev-fila-region" class="font-normal"><strong>REGIÓN:</strong> VII</span>
+                        </div>
+
+                        <!-- Cuerpo Redactado Dinámicamente -->
+                        <div id="prev-cuerpo" class="text-[12pt] leading-[1.65] text-justify text-black space-y-4">
+                            <!-- Se rellena dinámicamente mediante JavaScript -->
+                        </div>
+                    </div>
+
+                    <!-- PIE DE FIRMAS OFICIAL (Izquierda: Secretaria/o | Derecha: Directora/o) -->
+                    <footer class="mt-20 pt-10 pb-6">
+                        <div class="grid grid-cols-2 gap-16 items-end">
+                            <!-- Bloque Izquierdo: Secretaria/Secretario -->
+                            <div class="text-center">
+                                <div class="border-t border-dotted border-black pt-1.5 mx-auto w-56">
+                                    <p class="text-[11pt] font-normal text-black">
+                                        Firma Secretaria/Secretario
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Bloque Derecho: Directora/Director -->
+                            <div class="text-center">
+                                <div class="border-t border-dotted border-black pt-1.5 mx-auto w-56">
+                                    <p class="text-[11pt] font-normal text-black">
+                                        Firma Directora/Director
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </footer>
+
+                </div>
+                <!-- FIN HOJA A4 -->
+
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // Valores por defecto exactos de la E.E.S. Nº 13
+        const DEFAULT_INSTITUTION = {
+            linea1: 'SUBSECRETARÍA DE EDUCACIÓN',
+            linea2: 'DIRECCIÓN PROVINCIAL DE EDUCACIÓN SECUNDARIA',
+            escuela: 'Escuela de Educación Secundaria Nº: 13',
+            escuelaCuerpo: 'Escuela de Educación Secundaria Nº 13',
+            distrito: 'Gral. San Martín',
+            region: 'VII',
+            localidad: 'Villa Ballester, Provincia de Buenos Aires',
+            customLogoBase64: ''
+        };
+
+        let currentDocType = 'titulo';
+        let institutionData = { ...DEFAULT_INSTITUTION };
+        let editingModelId = null;
+
+        // Plantillas Oficiales Base (Editables y Extensibles)
+        const DEFAULT_TEMPLATES = {
+            titulo: {
+                id: 'titulo',
+                isBuiltIn: true,
+                icon: 'graduation-cap',
+                tabName: 'Título en Trámite',
+                tabSub: 'Certificado Analítico',
+                docTitle: 'CONSTANCIA DE CERTIFICADO DE ESTUDIO EN TRÁMITE',
+                extraLabel: '',
+                bodyTemplate: `La Dirección de la {ESCUELA_CUERPO} de {CIUDAD} hace constar por la presente que {ALUMNO} DNI Nº {DNI} tiene en trámite el **CERTIFICADO ANALÍTICO DE ESTUDIOS COMPLETOS** de nivel Secundario, **ORIENTACIÓN** {ORIENTACION} Resolución Ministerial Nº {RESOLUCION} adeudando los siguientes espacios curriculares/asignaturas{ADEUDA}
+
+Siendo el/los idioma/s cursado/s: {IDIOMA}.
+
+Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser presentada ante las autoridades que lo exijan, en {LOCALIDAD}, a los {DIA} días del mes de {MES} de {ANIO}, la que tendrá validez únicamente por el plazo de **SESENTA DÍAS** a contar desde la fecha.`
+            },
+            finalizacion6: {
+                id: 'finalizacion6',
+                isBuiltIn: true,
+                icon: 'award',
+                tabName: 'Finalización 6º Año',
+                tabSub: 'Constancia General (Res. 302/12)',
+                docTitle: 'CONSTANCIA GENERAL',
+                extraLabel: '',
+                bodyTemplate: `La Dirección de la {ESCUELA_CUERPO} de {CIUDAD} hace constar por la presente que {ALUMNO} DNI Nº {DNI} finalizó sus estudios de nivel Secundario ORIENTACIÓN {ORIENTACION} Resolución Ministerial Nº {RESOLUCION} adeudando los siguientes espacios curriculares/asignaturas{ADEUDA}
+
+Siendo el/los idioma/s cursado/s: {IDIOMA}.
+
+Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser presentada ante las autoridades que lo exijan, en {LOCALIDAD}, a los {DIA} días del mes de {MES} de {ANIO}, la que tendrá validez únicamente por el plazo de **SESENTA DÍAS** a contar desde la fecha.`
+            },
+            bachiller1121: {
+                id: 'bachiller1121',
+                isBuiltIn: true,
+                icon: 'moon',
+                tabName: 'Bachiller Noche (1121/02)',
+                tabSub: 'Estudios Incompletos',
+                docTitle: 'CONSTANCIA GENERAL',
+                extraLabel: '',
+                bodyTemplate: `La Dirección de la {ESCUELA_CUERPO} de {CIUDAD} hace constar por la presente que {ALUMNO} DNI Nº {DNI} tiene sus estudios **INCOMPLETOS** de nivel **BACHILLER**, Resolución DGCyE Nº {RESOLUCION} MODALIDAD/ORIENTACIÓN {ORIENTACION} adeudando los siguientes espacios curriculares/asignaturas{ADEUDA}
+
+Siendo el/los idioma/s cursado/s: {IDIOMA}.
+
+Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser presentada ante las autoridades que lo exijan, en {LOCALIDAD}, a los {DIA} días del mes de {MES} de {ANIO}, la que tendrá validez únicamente por el plazo de **SESENTA DÍAS** a contar desde la fecha.`
+            },
+            pase: {
+                id: 'pase',
+                isBuiltIn: true,
+                icon: 'arrow-right-left',
+                tabName: 'Constancia de Pase',
+                tabSub: 'Trámite de traslado',
+                docTitle: 'CONSTANCIA DE PASE EN TRÁMITE',
+                extraLabel: '',
+                bodyTemplate: `La Dirección de la {ESCUELA_CUERPO} de {CIUDAD} hace constar por la presente que {ALUMNO} DNI Nº {DNI}, habiendo cursado {CURSO} de Nivel Secundario, tiene **{ESTADO_PASE}** {DESTINO}, adeudando los siguientes espacios curriculares/asignaturas: {ADEUDA}
+
+Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser presentada ante las autoridades educativas que lo exijan, en {LOCALIDAD}, a los {DIA} días del mes de {MES} de {ANIO}, la que tendrá validez únicamente por el plazo de **SESENTA DÍAS** a contar desde la fecha.`
+            }
+        };
+
+        let templatesData = {};
+
+        // Inicialización al cargar
+        document.addEventListener('DOMContentLoaded', () => {
+            loadTemplatesData();
+            loadInstitutionData();
+            renderDocTabs();
+            selectDocType(currentDocType);
+            setTodayDate(false);
+            updatePreview();
+            lucide.createIcons();
+        });
+
+        // Cargar plantillas guardadas en localStorage
+        function loadTemplatesData() {
+            templatesData = JSON.parse(JSON.stringify(DEFAULT_TEMPLATES));
+            try {
+                const saved = localStorage.getItem('ees13_constancias_templates_v1');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    Object.keys(parsed).forEach(key => {
+                        templatesData[key] = { ...(templatesData[key] || {}), ...parsed[key] };
+                    });
+                }
+            } catch (e) {
+                console.error('Error cargando plantillas:', e);
+            }
+        }
+
+        function persistTemplatesData() {
+            try {
+                localStorage.setItem('ees13_constancias_templates_v1', JSON.stringify(templatesData));
+            } catch (e) {
+                console.error('Error guardando plantillas:', e);
+            }
+        }
+
+        // Renderizar dinámicamente los botones de constancias
+        function renderDocTabs() {
+            const container = document.getElementById('doc-tabs-container');
+            container.innerHTML = '';
+
+            Object.values(templatesData).forEach(tpl => {
+                const isSelected = tpl.id === currentDocType;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.id = `tab-${tpl.id}`;
+                btn.onclick = () => selectDocType(tpl.id);
+                btn.className = `doc-tab text-left p-3 rounded-xl border-2 transition-all flex flex-col justify-between ${
+                    isSelected
+                        ? 'border-institucional-700 bg-institucional-50/80'
+                        : 'border-slate-200 hover:border-slate-300 bg-white'
+                }`;
+
+                const iconName = tpl.icon || 'file-text';
+                btn.innerHTML = `
+                    <div class="flex items-center justify-between mb-1">
+                        <i data-lucide="${iconName}" class="w-5 h-5 ${isSelected ? 'text-institucional-700' : 'text-slate-500'}"></i>
+                        <span class="w-2 h-2 rounded-full ${isSelected ? 'bg-institucional-700' : 'bg-transparent'} indicator-dot"></span>
+                    </div>
+                    <div>
+                        <div class="font-bold text-xs text-slate-900 leading-snug">${escapeHTML(tpl.tabName)}</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5 leading-tight">${escapeHTML(tpl.tabSub || '')}</div>
+                    </div>
+                `;
+                container.appendChild(btn);
+            });
+            lucide.createIcons();
+        }
+
+        // --- FUNCIONES DEL EDITOR / CREADOR DE MODELOS ---
+        function toggleTemplateEditorModal(openWithCurrent = false) {
+            const modal = document.getElementById('template-editor-modal');
+            const isHidden = modal.classList.contains('hidden');
+            if (isHidden) {
+                populateEditorModelSelect();
+                loadModelIntoEditor(openWithCurrent ? currentDocType : currentDocType);
+                modal.classList.remove('hidden');
+                lucide.createIcons();
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        function populateEditorModelSelect() {
+            const sel = document.getElementById('editor-model-select');
+            sel.innerHTML = '';
+            Object.values(templatesData).forEach(tpl => {
+                const opt = document.createElement('option');
+                opt.value = tpl.id;
+                opt.textContent = tpl.tabName + (tpl.isBuiltIn ? '' : ' (Personalizada)');
+                sel.appendChild(opt);
+            });
+        }
+
+        function loadModelIntoEditor(modelId) {
+            editingModelId = modelId;
+            const tpl = templatesData[modelId];
+            if (!tpl) return;
+
+            document.getElementById('editor-model-select').value = modelId;
+            document.getElementById('ed-tab-name').value = tpl.tabName || '';
+            document.getElementById('ed-tab-sub').value = tpl.tabSub || '';
+            document.getElementById('ed-doc-title').value = tpl.docTitle || '';
+            document.getElementById('ed-body-text').value = tpl.bodyTemplate || '';
+            document.getElementById('ed-extra-label').value = tpl.extraLabel || '';
+
+            const btnDelete = document.getElementById('btn-delete-custom-model');
+            const btnReset = document.getElementById('btn-reset-default-model');
+            if (tpl.isBuiltIn) {
+                btnDelete.classList.add('hidden');
+                btnReset.classList.remove('hidden');
+            } else {
+                btnDelete.classList.remove('hidden');
+                btnReset.classList.add('hidden');
+            }
+        }
+
+        function prepareNewModelEditor() {
+            editingModelId = null;
+            document.getElementById('ed-tab-name').value = '';
+            document.getElementById('ed-tab-sub').value = 'Constancia personalizada';
+            document.getElementById('ed-doc-title').value = 'CONSTANCIA DE ALUMNO REGULAR';
+            document.getElementById('ed-extra-label').value = 'Turno / Horario de cursada';
+            document.getElementById('ed-body-text').value = `La Dirección de la {ESCUELA_CUERPO} de {CIUDAD} hace constar por la presente que {ALUMNO} DNI Nº {DNI} es alumno/a regular de este establecimiento, cursando {CURSO} en el turno {CAMPO_EXTRA}.
+
+Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser presentada ante {DESTINO}, en {LOCALIDAD}, a los {DIA} días del mes de {MES} de {ANIO}, la que tendrá validez únicamente por el plazo de **SESENTA DÍAS** a contar desde la fecha.`;
+
+            document.getElementById('btn-delete-custom-model').classList.add('hidden');
+            document.getElementById('btn-reset-default-model').classList.add('hidden');
+            document.getElementById('ed-tab-name').focus();
+            showToast('Completá los datos del nuevo modelo y guardá');
+        }
+
+        function insertTag(tag) {
+            const textarea = document.getElementById('ed-body-text');
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            const text = textarea.value;
+            textarea.value = text.substring(0, start) + tag + text.substring(end);
+            textarea.focus();
+            textarea.selectionStart = textarea.selectionEnd = start + tag.length;
+        }
+
+        function saveModelFromEditor() {
+            const tabName = document.getElementById('ed-tab-name').value.trim();
+            const tabSub = document.getElementById('ed-tab-sub').value.trim();
+            const docTitle = document.getElementById('ed-doc-title').value.trim();
+            const bodyTemplate = document.getElementById('ed-body-text').value.trim();
+            const extraLabel = document.getElementById('ed-extra-label').value.trim();
+
+            if (!tabName || !docTitle || !bodyTemplate) {
+                showToast('Completá el nombre, título oficial y cuerpo del texto');
+                return;
+            }
+
+            if (editingModelId && templatesData[editingModelId]) {
+                templatesData[editingModelId].tabName = tabName;
+                templatesData[editingModelId].tabSub = tabSub;
+                templatesData[editingModelId].docTitle = docTitle;
+                templatesData[editingModelId].bodyTemplate = bodyTemplate;
+                templatesData[editingModelId].extraLabel = extraLabel;
+            } else {
+                const newId = 'custom_' + Date.now();
+                templatesData[newId] = {
+                    id: newId,
+                    isBuiltIn: false,
+                    icon: 'file-text',
+                    tabName,
+                    tabSub,
+                    docTitle,
+                    bodyTemplate,
+                    extraLabel
+                };
+                editingModelId = newId;
+            }
+
+            persistTemplatesData();
+            renderDocTabs();
+            selectDocType(editingModelId);
+            toggleTemplateEditorModal();
+            showToast(`Modelo "${tabName}" guardado correctamente`);
+        }
+
+        function resetSingleModelDefault() {
+            if (!editingModelId || !DEFAULT_TEMPLATES[editingModelId]) return;
+            templatesData[editingModelId] = JSON.parse(JSON.stringify(DEFAULT_TEMPLATES[editingModelId]));
+            persistTemplatesData();
+            loadModelIntoEditor(editingModelId);
+            renderDocTabs();
+            updatePreview();
+            showToast('Texto original restaurado');
+        }
+
+        function deleteCurrentEditingModel() {
+            if (!editingModelId || templatesData[editingModelId]?.isBuiltIn) return;
+            delete templatesData[editingModelId];
+            persistTemplatesData();
+            currentDocType = 'titulo';
+            renderDocTabs();
+            selectDocType('titulo');
+            toggleTemplateEditorModal();
+            showToast('Modelo personalizado eliminado');
+        }
+
+        // Mostrar/ocultar configuración institucional
+        function toggleConfigModal() {
+            document.getElementById('config-panel').classList.toggle('hidden');
+        }
+
+        // Cargar configuración guardada o usar valores E.E.S. Nº 13
+        function loadInstitutionData() {
+            try {
+                const saved = localStorage.getItem('ees13_constancias_config_v1');
+                if (saved) {
+                    institutionData = { ...DEFAULT_INSTITUTION, ...JSON.parse(saved) };
+                }
+            } catch (e) {
+                console.error('Error cargando configuración:', e);
+            }
+
+            document.getElementById('inst-linea1').value = institutionData.linea1;
+            document.getElementById('inst-linea2').value = institutionData.linea2;
+            document.getElementById('inst-escuela').value = institutionData.escuela;
+            document.getElementById('inst-escuela-cuerpo').value = institutionData.escuelaCuerpo;
+            document.getElementById('inst-distrito').value = institutionData.distrito;
+            document.getElementById('inst-region').value = institutionData.region;
+            document.getElementById('inst-localidad').value = institutionData.localidad;
+
+            if (institutionData.customLogoBase64) {
+                document.getElementById('btn-remove-logo').classList.remove('hidden');
+            }
+        }
+
+        // Guardar cambios en localStorage y actualizar vista previa
+        function saveAndUpdate() {
+            institutionData.linea1 = document.getElementById('inst-linea1').value;
+            institutionData.linea2 = document.getElementById('inst-linea2').value;
+            institutionData.escuela = document.getElementById('inst-escuela').value;
+            institutionData.escuelaCuerpo = document.getElementById('inst-escuela-cuerpo').value;
+            institutionData.distrito = document.getElementById('inst-distrito').value;
+            institutionData.region = document.getElementById('inst-region').value;
+            institutionData.localidad = document.getElementById('inst-localidad').value;
+
+            try {
+                localStorage.setItem('ees13_constancias_config_v1', JSON.stringify(institutionData));
+            } catch (e) {
+                console.error('Error guardando configuración:', e);
+            }
+
+            updatePreview();
+        }
+
+        // Restaurar valores originales E.E.S. Nº 13
+        function resetInstitutionDefaults() {
+            institutionData = { ...DEFAULT_INSTITUTION };
+            localStorage.removeItem('ees13_constancias_config_v1');
+            document.getElementById('inst-logo-input').value = '';
+            document.getElementById('btn-remove-logo').classList.add('hidden');
+            loadInstitutionData();
+            updatePreview();
+            showToast('Valores oficiales de la E.E.S. Nº 13 restaurados');
+        }
+
+        // Subir escudo alternativo
+        function handleLogoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                institutionData.customLogoBase64 = e.target.result;
+                document.getElementById('btn-remove-logo').classList.remove('hidden');
+                saveAndUpdate();
+                showToast('Escudo personalizado cargado');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeLogo() {
+            institutionData.customLogoBase64 = '';
+            document.getElementById('inst-logo-input').value = '';
+            document.getElementById('btn-remove-logo').classList.add('hidden');
+            saveAndUpdate();
+            showToast('Escudo SVG oficial restaurado');
+        }
+
+        // Cambiar tipo de constancia
+        function selectDocType(type) {
+            if (!templatesData[type]) type = 'titulo';
+            currentDocType = type;
+
+            renderDocTabs();
+
+            // Mostrar bloque de campos específico
+            const builtInBlocks = ['titulo', 'finalizacion6', 'bachiller1121', 'pase'];
+            builtInBlocks.forEach(b => {
+                const el = document.getElementById(`fields-${b}`);
+                if (el) el.classList.add('hidden');
+            });
+
+            const customDynBlock = document.getElementById('fields-custom-dynamic');
+            if (builtInBlocks.includes(type)) {
+                customDynBlock.classList.add('hidden');
+                document.getElementById(`fields-${type}`).classList.remove('hidden');
+            } else {
+                // Configurar campos dinámicos según etiquetas usadas en el modelo personalizado
+                customDynBlock.classList.remove('hidden');
+                const tpl = templatesData[type];
+                const body = tpl.bodyTemplate || '';
+
+                document.getElementById('dyn-wrap-curso').classList.toggle('hidden', !body.includes('{CURSO}'));
+                document.getElementById('dyn-wrap-orientacion').classList.toggle('hidden', !body.includes('{ORIENTACION}'));
+                document.getElementById('dyn-wrap-resolucion').classList.toggle('hidden', !body.includes('{RESOLUCION}'));
+                document.getElementById('dyn-wrap-adeuda').classList.toggle('hidden', !body.includes('{ADEUDA}'));
+                document.getElementById('dyn-wrap-idioma').classList.toggle('hidden', !body.includes('{IDIOMA}'));
+                document.getElementById('dyn-wrap-destino').classList.toggle('hidden', !body.includes('{DESTINO}'));
+
+                const hasExtra = body.includes('{CAMPO_EXTRA}');
+                document.getElementById('dyn-wrap-extra').classList.toggle('hidden', !hasExtra);
+                if (hasExtra) {
+                    document.getElementById('dyn-label-extra').textContent = tpl.extraLabel || 'Dato Adicional';
+                }
+            }
+
+            updatePreview();
+        }
+
+        // Botón rápido "NINGUNO"
+        function setNoDebt(inputId) {
+            const el = document.getElementById(inputId);
+            if (el) {
+                el.value = 'NINGUNO';
+                updatePreview();
+            }
+        }
+
+        // Autocompletar fecha actual (Día, Mes en minúscula, Año)
+        function setTodayDate(notify = true) {
+            const meses = [
+                'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+                'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
+            ];
+            const hoy = new Date();
+            document.getElementById('fecha-dia').value = hoy.getDate();
+            document.getElementById('fecha-mes').value = meses[hoy.getMonth()];
+            document.getElementById('fecha-anio').value = hoy.getFullYear();
+
+            updatePreview();
+            if (notify) showToast('Fecha actualizada al día de hoy');
+        }
+
+        // Limpiar campos del alumno para el siguiente trámite
+        function clearStudentFields() {
+            document.getElementById('campo-alumno').value = '';
+            document.getElementById('campo-dni').value = '';
+            document.getElementById('tit-orientacion').value = '';
+            document.getElementById('tit-resolucion').value = '';
+            document.getElementById('tit-adeuda').value = '';
+            document.getElementById('tit-idioma').value = 'INGLÉS';
+            document.getElementById('fin6-orientacion').value = '';
+            document.getElementById('fin6-resolucion').value = '302/12';
+            document.getElementById('fin6-adeuda').value = '';
+            document.getElementById('fin6-idioma').value = 'INGLÉS';
+            document.getElementById('bach-orientacion').value = '';
+            document.getElementById('bach-resolucion').value = '1121/02';
+            document.getElementById('bach-adeuda').value = '';
+            document.getElementById('bach-idioma').value = 'INGLES';
+            document.getElementById('pase-curso').value = '';
+            document.getElementById('pase-destino').value = '';
+            document.getElementById('pase-adeuda').value = '';
+            document.getElementById('dyn-curso').value = '';
+            document.getElementById('dyn-orientacion').value = '';
+            document.getElementById('dyn-resolucion').value = '';
+            document.getElementById('dyn-adeuda').value = '';
+            document.getElementById('dyn-idioma').value = 'INGLÉS';
+            document.getElementById('dyn-destino').value = '';
+            document.getElementById('dyn-extra').value = '';
+
+            updatePreview();
+            showToast('Datos del alumno limpiados');
+        }
+
+        // Escapar HTML para seguridad
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // Formatear campo vacío con puntos suspensivos oficiales
+        function formatField(value, dots = '……………………………………') {
+            const trimmed = (value || '').trim();
+            if (!trimmed) {
+                return `<span class="tracking-widest text-slate-600">${dots}</span>`;
+            }
+            return `<strong>${escapeHTML(trimmed)}</strong>`;
+        }
+
+        // Actualización en tiempo real de la Hoja A4
+        function updatePreview() {
+            // 1. Escudo (SVG oficial o personalizado)
+            const svgWrapper = document.getElementById('escudo-svg-wrapper');
+            const customWrapper = document.getElementById('escudo-custom-wrapper');
+            const customImg = document.getElementById('escudo-custom-img');
+
+            if (svgWrapper && customWrapper && customImg) {
+                if (institutionData.customLogoBase64) {
+                    customImg.src = institutionData.customLogoBase64;
+                    svgWrapper.classList.add('hidden');
+                    customWrapper.classList.remove('hidden');
+                } else {
+                    svgWrapper.classList.remove('hidden');
+                    customWrapper.classList.add('hidden');
+                }
+            }
+
+            // 2. Membrete Institucional
+            document.getElementById('prev-linea1').textContent = institutionData.linea1 || 'SUBSECRETARÍA DE EDUCACIÓN';
+            document.getElementById('prev-linea2').textContent = institutionData.linea2 || 'DIRECCIÓN PROVINCIAL DE EDUCACIÓN SECUNDARIA';
+
+            const escuelaHeader = escapeHTML(institutionData.escuela || 'Escuela de Educación Secundaria Nº: 13');
+            document.getElementById('prev-fila-escuela').innerHTML = escuelaHeader;
+            document.getElementById('prev-fila-distrito').innerHTML = `<strong>DISTRITO:</strong> ${escapeHTML(institutionData.distrito || 'Gral. San Martín')}`;
+            document.getElementById('prev-fila-region').innerHTML = `<strong>REGIÓN:</strong> ${escapeHTML(institutionData.region || 'VII')}`;
+
+            const escuelaCuerpo = escapeHTML(institutionData.escuelaCuerpo || 'Escuela de Educación Secundaria Nº 13');
+            const localidad = escapeHTML(institutionData.localidad || 'Villa Ballester, Provincia de Buenos Aires');
+            const ciudadSola = escapeHTML(localidad.split(',')[0].trim() || 'Villa Ballester');
+
+            // 3. Datos Comunes
+            const alumno = formatField(document.getElementById('campo-alumno').value, '………………………………………');
+            const dni = formatField(document.getElementById('campo-dni').value, '……………………..');
+
+            const dia = formatField(document.getElementById('fecha-dia').value, '……..');
+            const mes = formatField(document.getElementById('fecha-mes').value, '……………');
+            const anio = formatField(document.getElementById('fecha-anio').value, '202…');
+
+            const tituloDocEl = document.getElementById('prev-doc-titulo');
+            const cuerpoEl = document.getElementById('prev-cuerpo');
+            const tpl = templatesData[currentDocType] || DEFAULT_TEMPLATES.titulo;
+
+            tituloDocEl.textContent = tpl.docTitle;
+
+            // Obtener valores específicos según la constancia activa
+            let orientacion = '', resolucion = '', adeuda = '', idioma = '', curso = '', estadoPase = '', destino = '', campoExtra = '';
+
+            if (currentDocType === 'titulo') {
+                orientacion = formatField(document.getElementById('tit-orientacion').value, '…………………………………………..');
+                resolucion = formatField(document.getElementById('tit-resolucion').value, '…………..');
+                const adeudaVal = document.getElementById('tit-adeuda').value.trim();
+                adeuda = adeudaVal
+                    ? `: <strong>${escapeHTML(adeudaVal)}</strong>.`
+                    : `<span class="tracking-widest text-slate-600">…………………………………………………………………………………………………………………………………………………</span>`;
+                const idiomaVal = document.getElementById('tit-idioma').value.trim();
+                idioma = idiomaVal ? `<strong>${escapeHTML(idiomaVal)}</strong>` : '<strong>INGLÉS</strong>';
+            } 
+            else if (currentDocType === 'finalizacion6') {
+                orientacion = formatField(document.getElementById('fin6-orientacion').value, '…………………………………………..………………..');
+                const resolucionVal = document.getElementById('fin6-resolucion').value.trim();
+                resolucion = resolucionVal ? `<strong>${escapeHTML(resolucionVal)}</strong>` : '<strong>302/12</strong>';
+                const adeudaVal = document.getElementById('fin6-adeuda').value.trim();
+                adeuda = adeudaVal
+                    ? `: <strong>${escapeHTML(adeudaVal)}</strong>.`
+                    : `<span class="tracking-widest text-slate-600">…………………………………………………………………………………………………………………………………………………</span>`;
+                const idiomaVal = document.getElementById('fin6-idioma').value.trim();
+                idioma = idiomaVal ? `<strong>${escapeHTML(idiomaVal)}</strong>` : '<strong>INGLÉS</strong>';
+            } 
+            else if (currentDocType === 'bachiller1121') {
+                orientacion = formatField(document.getElementById('bach-orientacion').value, '….....................…..');
+                const resolucionVal = document.getElementById('bach-resolucion').value.trim();
+                resolucion = resolucionVal ? `<strong>${escapeHTML(resolucionVal)}</strong>` : '<strong>1121/02</strong>';
+                const adeudaVal = document.getElementById('bach-adeuda').value.trim();
+                adeuda = adeudaVal
+                    ? `: <strong>${escapeHTML(adeudaVal)}</strong>.`
+                    : `<span class="tracking-widest text-slate-600">…………………………………………………………………………………………………………………………………………………</span>`;
+                const idiomaVal = document.getElementById('bach-idioma').value.trim();
+                idioma = idiomaVal ? `<strong>${escapeHTML(idiomaVal)}</strong>` : '<strong>INGLES</strong>';
+            } 
+            else if (currentDocType === 'pase') {
+                curso = formatField(document.getElementById('pase-curso').value, '………………………………');
+                estadoPase = escapeHTML(document.getElementById('pase-estado').value);
+                const destinoVal = document.getElementById('pase-destino').value.trim();
+                destino = destinoVal
+                    ? `para proseguir sus estudios en <strong>${escapeHTML(destinoVal)}</strong>`
+                    : 'para proseguir sus estudios en el establecimiento educativo que corresponda';
+                const adeudaVal = document.getElementById('pase-adeuda').value.trim();
+                adeuda = adeudaVal
+                    ? `<strong>${escapeHTML(adeudaVal)}</strong>.`
+                    : `<span class="tracking-widest text-slate-600">………………………………………………………………………………</span>`;
+            } 
+            else {
+                // Modelo personalizado creado por el usuario
+                curso = formatField(document.getElementById('dyn-curso').value, '………………………………');
+                orientacion = formatField(document.getElementById('dyn-orientacion').value, '………………………………………');
+                resolucion = formatField(document.getElementById('dyn-resolucion').value, '…………..');
+                const adeudaVal = document.getElementById('dyn-adeuda').value.trim();
+                adeuda = adeudaVal ? `<strong>${escapeHTML(adeudaVal)}</strong>` : `<span class="tracking-widest text-slate-600">………………………………</span>`;
+                const idiomaVal = document.getElementById('dyn-idioma').value.trim();
+                idioma = idiomaVal ? `<strong>${escapeHTML(idiomaVal)}</strong>` : '<strong>INGLÉS</strong>';
+                destino = formatField(document.getElementById('dyn-destino').value, 'las autoridades que lo exijan');
+                campoExtra = formatField(document.getElementById('dyn-extra').value, '…………………………');
+            }
+
+            // Compilar párrafos desde la plantilla editable
+            const paragraphs = (tpl.bodyTemplate || '').split(/\n\s*\n/).filter(p => p.trim() !== '');
+            cuerpoEl.innerHTML = paragraphs.map(rawP => {
+                let htmlP = escapeHTML(rawP.trim());
+                // Soporte para negritas con **texto**
+                htmlP = htmlP.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+                // Reemplazo de etiquetas dinámicas
+                htmlP = htmlP
+                    .replace(/\{ESCUELA_CUERPO\}/g, escuelaCuerpo)
+                    .replace(/\{CIUDAD\}/g, ciudadSola)
+                    .replace(/\{LOCALIDAD\}/g, localidad)
+                    .replace(/\{ALUMNO\}/g, alumno)
+                    .replace(/\{DNI\}/g, dni)
+                    .replace(/\{ORIENTACION\}/g, orientacion)
+                    .replace(/\{RESOLUCION\}/g, resolucion)
+                    .replace(/\{ADEUDA\}/g, adeuda)
+                    .replace(/\{IDIOMA\}/g, idioma)
+                    .replace(/\{CURSO\}/g, curso)
+                    .replace(/\{ESTADO_PASE\}/g, estadoPase)
+                    .replace(/\{DESTINO\}/g, destino)
+                    .replace(/\{CAMPO_EXTRA\}/g, campoExtra)
+                    .replace(/\{DIA\}/g, dia)
+                    .replace(/\{MES\}/g, mes)
+                    .replace(/\{ANIO\}/g, anio);
+                return `<p>${htmlP}</p>`;
+            }).join('');
+        }
+
+        // Generar y descargar archivo PDF con html2pdf.js
+        function downloadPDF() {
+            const btn = document.getElementById('btn-download-pdf');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Generando PDF...</span>`;
+            lucide.createIcons();
+
+            const element = document.getElementById('documento-a4');
+
+            const tpl = templatesData[currentDocType];
+            const baseName = tpl
+                ? tpl.tabName.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '')
+                : 'Constancia';
+
+            const rawAlumno = document.getElementById('campo-alumno').value.trim();
+            const safeAlumno = rawAlumno
+                ? '_' + rawAlumno
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/[^a-zA-Z0-9]+/g, '_')
+                    .replace(/^_|_$/g, '')
+                : '';
+
+            const filename = `${baseName}${safeAlumno}.pdf`;
+
+            // Quitar sombra temporalmente para exportación limpia
+            const prevShadow = element.style.boxShadow;
+            element.style.boxShadow = 'none';
+
+            const opt = {
+                margin: 0,
+                filename: filename,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true, letterRendering: true },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            html2pdf().set(opt).from(element).save().then(() => {
+                element.style.boxShadow = prevShadow;
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+                lucide.createIcons();
+                showToast(`PDF descargado: ${filename}`);
+            }).catch((err) => {
+                console.error('Error generando PDF:', err);
+                element.style.boxShadow = prevShadow;
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+                lucide.createIcons();
+                showToast('Error al generar el PDF');
+            });
+        }
+
+        // Notificación Toast Flotante
+        let toastTimeout = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            if (!toast || !msgEl) return;
+            msgEl.textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3200);
+        }
+    </script>
+</body>
+</html>
