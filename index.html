@@ -11,10 +11,10 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <!-- Iconos Lucide -->
     <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- Google Fonts: Inter para UI y Liberation Serif para documento oficial -->
+    <!-- Google Fonts: Inter para UI -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Liberation+Serif:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <script>
         tailwind.config = {
@@ -22,7 +22,7 @@
                 extend: {
                     fontFamily: {
                         sans: ['Inter', 'sans-serif'],
-                        docOficial: ['"Times New Roman"', '"Liberation Serif"', 'Times', 'serif'],
+                        docOficial: ['Arial', 'Helvetica', 'sans-serif'],
                     },
                     colors: {
                         institucional: {
@@ -52,6 +52,7 @@
             color: #000000;
             position: relative;
             margin: 0 auto;
+            font-family: Arial, Helvetica, sans-serif;
         }
 
         /* Escala horizontal en pantallas medianas/chicas para no cortar la hoja A4 */
@@ -80,6 +81,7 @@
                 padding: 16mm 20mm 18mm 20mm;
                 box-shadow: none !important;
                 border: none !important;
+                font-family: Arial, Helvetica, sans-serif !important;
             }
             @page {
                 size: A4 portrait;
@@ -678,38 +680,36 @@
 
                         <!-- Líneas Ministeriales Centradas -->
                         <div class="text-center leading-tight">
-                            <p id="prev-linea1" class="text-[12pt] font-bold uppercase tracking-wide">SUBSECRETARÍA DE EDUCACIÓN</p>
-                            <p id="prev-linea2" class="text-[12pt] font-bold uppercase tracking-wide mt-0.5">DIRECCIÓN PROVINCIAL DE EDUCACIÓN SECUNDARIA</p>
+                            <p id="prev-linea1" class="text-[11.5pt] font-bold uppercase tracking-wide">SUBSECRETARÍA DE EDUCACIÓN</p>
+                            <p id="prev-linea2" class="text-[11.5pt] font-bold uppercase tracking-wide mt-0.5">DIRECCIÓN PROVINCIAL DE EDUCACIÓN SECUNDARIA</p>
                         </div>
 
                         <!-- Título Oficial Subrayado -->
                         <div class="text-center mt-3 mb-3">
-                            <h1 id="prev-doc-titulo" class="text-[12pt] font-bold uppercase underline underline-offset-4 tracking-wide">
+                            <h1 id="prev-doc-titulo" class="text-[11.5pt] font-bold uppercase underline underline-offset-4 tracking-wide">
                                 CONSTANCIA DE CERTIFICADO DE ESTUDIO EN TRÁMITE
                             </h1>
                         </div>
 
                         <!-- Fila Institucional limpia (Escuela / Distrito / Región) -->
-                        <div class="flex justify-between items-center text-[11pt] mb-6">
+                        <div class="flex justify-between items-center text-[10.5pt] mb-6">
                             <span id="prev-fila-escuela">Escuela de Educación Secundaria Nº: 13</span>
                             <span id="prev-fila-distrito"><strong>DISTRITO:</strong> Gral. San Martín</span>
                             <span id="prev-fila-region"><strong>REGIÓN:</strong> VII</span>
                         </div>
 
                         <!-- Cuerpo del Documento Oficial -->
-                        <div id="prev-cuerpo" class="text-[12pt] leading-[1.8] text-justify space-y-4">
+                        <div id="prev-cuerpo" class="text-[11pt] leading-[1.8] text-justify space-y-4 break-words">
                         </div>
                     </div>
 
                     <!-- SECCIÓN INFERIOR: Doble Pie de Firmas -->
-                    <div class="pt-12 pb-2">
-                        <div class="grid grid-cols-2 gap-12 text-center text-[11.5pt]">
-                            <div>
-                                <div class="border-t border-dotted border-black w-56 mx-auto mb-1.5"></div>
+                    <div class="pt-14 pb-4 px-2">
+                        <div class="flex justify-between items-end text-[11pt]">
+                            <div class="text-center min-w-[210px]">
                                 <p>Firma Secretaria/Secretario</p>
                             </div>
-                            <div>
-                                <div class="border-t border-dotted border-black w-56 mx-auto mb-1.5"></div>
+                            <div class="text-center min-w-[210px]">
                                 <p>Firma Directora/Director</p>
                             </div>
                         </div>
@@ -747,7 +747,7 @@
 
 Siendo el/los idioma/s cursado/s: {IDIOMA}.
 
-Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser presentada ante las autoridades que lo exijan, en {LOCALIDAD}, a los {DIA} días del mes de {MES} de {ANIO}, la que tendrá validez únicamente por el plazo de **SESENTA DÍAS** a contar desde la fecha.`
+Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser presentada ante las autoridades que lo exijan, en {LOCALIDAD}, a los {DIA} días del mes de {MES} de {ANIO} la que tendrá validez únicamente por el plazo de **SESENTA DÍAS** a contar desde la fecha.`
             },
             finalizacion6: {
                 id: 'finalizacion6',
@@ -761,7 +761,7 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
 
 Siendo el/los idioma/s cursado/s: {IDIOMA}.
 
-Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser presentada ante las autoridades que lo exijan, en {LOCALIDAD}, a los {DIA} días del mes de {MES} de {ANIO}, la que tendrá validez únicamente por el plazo de **SESENTA DÍAS** a contar desde la fecha.`
+Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser presentada ante las autoridades que lo exijan, en {LOCALIDAD}, a los {DIA} días del mes de {MES} de {ANIO} la que tendrá validez únicamente por el plazo de **SESENTA DÍAS** a contar desde la fecha.`
             },
             bachiller1121: {
                 id: 'bachiller1121',
@@ -775,7 +775,7 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
 
 Siendo el/los idioma/s cursado/s: {IDIOMA}.
 
-Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser presentada ante las autoridades que lo exijan, en {LOCALIDAD}, a los {DIA} días del mes de {MES} de {ANIO}, la que tendrá validez únicamente por el plazo de **SESENTA DÍAS** a contar desde la fecha.`
+Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser presentada ante las autoridades que lo exijan, en {LOCALIDAD}, a los {DIA} días del mes de {MES} de {ANIO} la que tendrá validez únicamente por el plazo de **SESENTA DÍAS** a contar desde la fecha.`
             },
             pase: {
                 id: 'pase',
@@ -787,7 +787,7 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
                 extraLabel: '',
                 bodyTemplate: `La Dirección de la {ESCUELA_CUERPO} de {CIUDAD} hace constar por la presente que {ALUMNO} DNI Nº {DNI} ha cursado en este establecimiento hasta {CURSO}, teniendo {ESTADO_PASE} para ser presentado ante {DESTINO}, adeudando los siguientes espacios curriculares/asignaturas{ADEUDA}
 
-Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser presentada ante las autoridades que lo exijan, en {LOCALIDAD}, a los {DIA} días del mes de {MES} de {ANIO}, la que tendrá validez únicamente por el plazo de **SESENTA DÍAS** a contar desde la fecha.`
+Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser presentada ante las autoridades que lo exijan, en {LOCALIDAD}, a los {DIA} días del mes de {MES} de {ANIO} la que tendrá validez únicamente por el plazo de **SESENTA DÍAS** a contar desde la fecha.`
             }
         };
 
@@ -797,12 +797,16 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
         let editingModelId = 'titulo';
 
         function initApp() {
-            loadTemplatesData();
-            loadInstitutionData();
-            renderDocTabs();
-            setTodayDate(false);
-            selectDocType('titulo');
-            if (window.lucide) lucide.createIcons();
+            try {
+                loadTemplatesData();
+                loadInstitutionData();
+                renderDocTabs();
+                setTodayDate(false);
+                selectDocType(currentDocType);
+                if (window.lucide) lucide.createIcons();
+            } catch (err) {
+                console.error('Error inicializando aplicación:', err);
+            }
         }
 
         if (document.readyState === 'loading') {
@@ -810,10 +814,16 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
         } else {
             initApp();
         }
+        window.addEventListener('load', () => {
+            const container = document.getElementById('doc-tabs-container');
+            if (container && container.children.length === 0) {
+                initApp();
+            }
+        });
 
         function loadTemplatesData() {
             try {
-                const saved = localStorage.getItem('ees13_constancias_templates_v1');
+                const saved = localStorage.getItem('ees13_constancias_templates_v2');
                 if (saved) {
                     const parsed = JSON.parse(saved);
                     templatesData = { ...JSON.parse(JSON.stringify(DEFAULT_TEMPLATES)), ...parsed };
@@ -825,7 +835,7 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
 
         function persistTemplatesData() {
             try {
-                localStorage.setItem('ees13_constancias_templates_v1', JSON.stringify(templatesData));
+                localStorage.setItem('ees13_constancias_templates_v2', JSON.stringify(templatesData));
             } catch (e) {
                 console.error('Error guardando plantillas:', e);
             }
@@ -836,21 +846,23 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
             if (!container) return;
             container.innerHTML = '';
 
-            Object.values(templatesData).forEach((tpl) => {
+            Object.values(templatesData).forEach(tpl => {
                 const isActive = tpl.id === currentDocType;
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.onclick = () => selectDocType(tpl.id);
                 btn.className = isActive
-                    ? 'doc-tab flex items-center gap-2.5 px-3 py-2.5 rounded-xl border-2 border-institucional-800 bg-institucional-50 text-institucional-900 font-semibold text-xs transition text-left'
-                    : 'doc-tab flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-medium text-xs transition text-left';
+                    ? 'flex items-center gap-2.5 p-2.5 rounded-xl border-2 border-institucional-800 bg-institucional-50 text-institucional-900 text-left transition shadow-2xs'
+                    : 'flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-left transition';
 
                 const iconName = tpl.icon || 'file-text';
                 btn.innerHTML = `
-                    <i data-lucide="${iconName}" class="w-4 h-4 shrink-0"></i>
-                    <div class="truncate">
-                        <div class="leading-tight font-bold truncate">${escapeHTML(tpl.tabName)}</div>
-                        <div class="text-[10px] opacity-75 font-normal truncate">${escapeHTML(tpl.tabSub || '')}</div>
+                    <div class="p-1.5 rounded-lg ${isActive ? 'bg-institucional-800 text-white' : 'bg-slate-100 text-slate-600'}">
+                        <i data-lucide="${escapeHTML(iconName)}" class="w-4 h-4"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="text-xs font-bold truncate">${escapeHTML(tpl.tabName)}</div>
+                        <div class="text-[11px] text-slate-500 truncate">${escapeHTML(tpl.tabSub || '')}</div>
                     </div>
                 `;
                 container.appendChild(btn);
@@ -1172,7 +1184,7 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
         function formatField(value, dots = '……………………………………') {
             const trimmed = (value || '').trim();
             if (!trimmed) {
-                return `<span class="tracking-widest text-slate-600">${dots}</span>`;
+                return `<span class="text-slate-600 break-all">${dots}</span>`;
             }
             return `<strong>${escapeHTML(trimmed)}</strong>`;
         }
@@ -1226,7 +1238,7 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
                 const adeudaVal = document.getElementById('tit-adeuda').value.trim();
                 adeuda = adeudaVal
                     ? `: <strong>${escapeHTML(adeudaVal)}</strong>.`
-                    : `<span class="tracking-widest text-slate-600">…………………………………………………………………………………………………………………………………………………</span>`;
+                    : `<span class="text-slate-600 break-all">…………………………………………………………………………………………………………………………………………………</span>`;
                 const idiomaVal = document.getElementById('tit-idioma').value.trim();
                 idioma = idiomaVal ? `<strong>${escapeHTML(idiomaVal)}</strong>` : '<strong>INGLÉS</strong>';
             } 
@@ -1237,7 +1249,7 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
                 const adeudaVal = document.getElementById('fin6-adeuda').value.trim();
                 adeuda = adeudaVal
                     ? `: <strong>${escapeHTML(adeudaVal)}</strong>.`
-                    : `<span class="tracking-widest text-slate-600">…………………………………………………………………………………………………………………………………………………</span>`;
+                    : `<span class="text-slate-600 break-all">…………………………………………………………………………………………………………………………………………………</span>`;
                 const idiomaVal = document.getElementById('fin6-idioma').value.trim();
                 idioma = idiomaVal ? `<strong>${escapeHTML(idiomaVal)}</strong>` : '<strong>INGLÉS</strong>';
             } 
@@ -1248,7 +1260,7 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
                 const adeudaVal = document.getElementById('bach-adeuda').value.trim();
                 adeuda = adeudaVal
                     ? `: <strong>${escapeHTML(adeudaVal)}</strong>.`
-                    : `<span class="tracking-widest text-slate-600">…………………………………………………………………………………………………………………………………………………</span>`;
+                    : `<span class="text-slate-600 break-all">…………………………………………………………………………………………………………………………………………………</span>`;
                 const idiomaVal = document.getElementById('bach-idioma').value.trim();
                 idioma = idiomaVal ? `<strong>${escapeHTML(idiomaVal)}</strong>` : '<strong>INGLES</strong>';
             } 
@@ -1262,7 +1274,7 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
                 const adeudaVal = document.getElementById('pase-adeuda').value.trim();
                 adeuda = adeudaVal
                     ? `: <strong>${escapeHTML(adeudaVal)}</strong>.`
-                    : `<span class="tracking-widest text-slate-600">…………………………………………………………………………………………………………………………………………………</span>`;
+                    : `<span class="text-slate-600 break-all">…………………………………………………………………………………………………………………………………………………</span>`;
             } 
             else {
                 curso = formatField(document.getElementById('dyn-curso').value, '………………………………');
@@ -1271,7 +1283,7 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
                 const adeudaVal = document.getElementById('dyn-adeuda').value.trim();
                 adeuda = adeudaVal
                     ? `: <strong>${escapeHTML(adeudaVal)}</strong>.`
-                    : `<span class="tracking-widest text-slate-600">…………………………………………………………………………………………………………………………</span>`;
+                    : `<span class="text-slate-600 break-all">…………………………………………………………………………………………………………………………</span>`;
                 const idiomaVal = document.getElementById('dyn-idioma').value.trim();
                 idioma = idiomaVal ? `<strong>${escapeHTML(idiomaVal)}</strong>` : '<strong>INGLÉS</strong>';
                 const destinoVal = document.getElementById('dyn-destino').value.trim();
@@ -1280,7 +1292,7 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
             }
 
             const paragraphs = (tpl.bodyTemplate || '').split(/\n\s*\n/);
-            cuerpoEl.innerHTML = paragraphs.map((rawP, idx) => {
+            cuerpoEl.innerHTML = paragraphs.map((rawP) => {
                 let htmlP = escapeHTML(rawP.trim());
                 htmlP = htmlP.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 
@@ -1302,8 +1314,7 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
                     .replace(/\{MES\}/g, mes)
                     .replace(/\{ANIO\}/g, anio);
 
-                const indentClass = idx === 0 ? 'indent-8' : '';
-                return `<p class="${indentClass}">${htmlP}</p>`;
+                return `<p class="break-words">${htmlP}</p>`;
             }).join('');
         }
 
@@ -1494,6 +1505,7 @@ Se extiende la presente, sin enmiendas ni raspaduras, al solo efecto de ser pres
                 cloneSheet.style.margin = '0';
                 cloneSheet.style.background = '#ffffff';
                 cloneSheet.style.overflow = 'hidden';
+                cloneSheet.style.fontFamily = 'Arial, Helvetica, sans-serif';
 
                 if (!institutionData.customLogoBase64) {
                     const svgWrapper = cloneSheet.querySelector('#escudo-svg-wrapper');
